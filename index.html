@@ -2,8 +2,16 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CondoFix Connect | Pinheiros do Sul II & Leandro Serviços</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>CondoFix Mobile | Pinheiros do Sul II & Leandro Serviços</title>
+    <!-- Configurações PWA para Instalação no Celular (Android & iOS) -->
+    <meta name="theme-color" content="#020617">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="CondoFix">
+    <link id="pwaManifestLink" rel="manifest">
+    <link id="appleTouchIconLink" rel="apple-touch-icon">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome Icons -->
@@ -15,31 +23,32 @@
     <style>
         body {
             font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
         }
-        /* Animação suave para notificação push */
+        /* Animação suave para notificação push estilo app mobile */
         @keyframes slideDownPush {
-            0% { transform: translateY(-120%); opacity: 0; }
-            15% { transform: translateY(0); opacity: 1; }
-            85% { transform: translateY(0); opacity: 1; }
-            100% { transform: translateY(-120%); opacity: 0; }
+            0% { transform: translateY(-130%); opacity: 0; }
+            12% { transform: translateY(0); opacity: 1; }
+            88% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-130%); opacity: 0; }
         }
         .animate-push {
-            animation: slideDownPush 4.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation: slideDownPush 5.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
-        /* Custom scrollbar elegante */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
+        /* Safe area para dispositivos mobile modernos */
+        .pb-safe {
+            padding-bottom: calc(env(safe-area-inset-bottom, 12px) + 78px);
         }
-        ::-webkit-scrollbar-track {
-            background: transparent;
+        .bottom-nav-safe {
+            padding-bottom: env(safe-area-inset-bottom, 8px);
         }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 9999px;
+        /* Ocultar barra de rolagem em carrosséis de filtros */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
         }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
         }
 
         /* Estilos exclusivos para impressão / exportação em PDF */
@@ -69,508 +78,474 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
-    <!-- Barra Superior de Navegação e Alternância de Ambiente -->
-    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-40">
-        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-            <!-- Identidade do Sistema -->
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md">
-                    <i class="fa-solid fa-building-shield text-white text-lg"></i>
+    <!-- Notificação Push Flutuante Mobile (Clicável para ir direto ao chamado) -->
+    <div id="pushNotificationBanner" class="hidden fixed top-3 left-3 right-3 max-w-md mx-auto z-50 bg-slate-900/95 backdrop-blur-lg text-white p-3.5 rounded-2xl shadow-2xl border border-blue-500/50 animate-push cursor-pointer" onclick="handlePushClick()">
+        <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shrink-0 shadow-md">
+                <i class="fa-solid fa-bell text-white animate-bounce"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-blue-400">Leandro Serviços • Novo Chamado</span>
+                    <span class="text-[10px] text-emerald-300 font-semibold">Toque para abrir →</span>
                 </div>
-                <div>
-                    <div class="flex items-center gap-2">
-                        <h1 class="font-bold text-base sm:text-lg tracking-tight leading-none">CondoFix Connect</h1>
-                        <span class="text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-500/30">Tempo Real</span>
+                <p id="pushTitle" class="text-xs font-bold text-white truncate mt-0.5">Nova Ordem de Serviço</p>
+                <p id="pushBody" class="text-[11px] text-slate-300 line-clamp-2 mt-0.5">Detalhes do chamado</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cabeçalho Mobile Compacto e Elegante -->
+    <header class="bg-slate-950 text-white sticky top-0 z-30 shadow-md">
+        <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shrink-0 shadow">
+                    <i class="fa-solid fa-building-shield text-white text-base"></i>
+                </div>
+                <div class="truncate">
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="font-extrabold text-sm tracking-tight leading-none truncate">CondoFix Mobile</h1>
+                        <span class="inline-flex items-center gap-1 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>Sincronizado
+                        </span>
                     </div>
-                    <p class="text-xs text-slate-400 mt-0.5">Pinheiros do Sul II Residence <i class="fa-solid fa-arrows-left-right mx-1 text-slate-500"></i> Leandro Serviços</p>
+                    <p class="text-[11px] text-slate-400 mt-1 truncate">Pinheiros do Sul II • Leandro Serviços</p>
                 </div>
             </div>
 
-            <!-- Seletor de Modo de Visualização -->
-            <div class="flex items-center gap-2 bg-slate-800 p-1 rounded-xl border border-slate-700">
-                <button id="btnViewClient" type="button" onclick="switchView('client')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 bg-emerald-600 text-white shadow cursor-pointer">
-                    <i class="fa-solid fa-building"></i>
-                    <span>Área do Condomínio</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button id="btnInstallApp" type="button" onclick="triggerInstallApp()" title="Instalar App no Celular" class="h-9 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white flex items-center gap-1.5 shadow transition cursor-pointer text-[11px] font-bold">
+                    <i class="fa-solid fa-mobile-screen-button text-xs"></i>
+                    <span>Instalar App</span>
                 </button>
-                <button id="btnViewCompany" type="button" onclick="switchView('company')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 text-slate-300 hover:text-white relative cursor-pointer">
-                    <i class="fa-solid fa-screwdriver-wrench"></i>
-                    <span>Área de Leandro Serviços</span>
-                    <span id="badgePendingTop" class="hidden bg-amber-500 text-slate-950 font-bold text-[10px] px-1.5 py-0.2 rounded-full">0</span>
+                <button type="button" onclick="openReportModal()" title="Gerar Relatório PDF" class="w-9 h-9 rounded-xl bg-rose-600/90 hover:bg-rose-600 active:scale-95 text-white flex items-center justify-center shadow transition cursor-pointer">
+                    <i class="fa-solid fa-file-pdf text-sm"></i>
                 </button>
-                <button id="btnViewSplit" type="button" onclick="switchView('split')" class="hidden lg:flex px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition items-center gap-1.5 text-slate-300 hover:text-white cursor-pointer">
-                    <i class="fa-solid fa-table-columns"></i>
-                    <span>Tela Dividida</span>
+                <button id="btnToggleSound" type="button" onclick="toggleSound()" title="Som de Notificação" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 flex items-center justify-center border border-slate-700 transition cursor-pointer">
+                    <i id="soundIcon" class="fa-solid fa-volume-high text-emerald-400 text-sm"></i>
                 </button>
-            </div>
-
-            <!-- Controle de Som e Relatório -->
-            <div class="flex items-center gap-2">
-                <button type="button" onclick="openReportModal()" class="flex items-center gap-1.5 text-xs bg-rose-600 hover:bg-rose-700 text-white font-semibold px-3 py-1.5 rounded-lg shadow transition cursor-pointer">
-                    <i class="fa-solid fa-file-pdf"></i>
-                    <span class="hidden sm:inline">Relatório PDF</span>
-                </button>
-                <button id="btnToggleSound" type="button" onclick="toggleSound()" title="Ativar/Desativar alerta sonoro" class="flex items-center gap-1.5 text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-700 transition cursor-pointer">
-                    <i id="soundIcon" class="fa-solid fa-volume-high text-emerald-400"></i>
-                    <span class="hidden sm:inline">Som Ativo</span>
+                <button type="button" onclick="openResetModal()" title="Zerar todos os dados" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-rose-950 active:scale-95 text-slate-400 hover:text-rose-400 flex items-center justify-center border border-slate-700 transition cursor-pointer">
+                    <i class="fa-solid fa-rotate-left text-xs"></i>
                 </button>
             </div>
         </div>
     </header>
 
-    <!-- Área Principal -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
-        <div id="workspaceGrid" class="grid grid-cols-1 max-w-3xl mx-auto gap-6 items-start">
+    <!-- Conteúdo Principal Mobile (Container estilo App) -->
+    <main class="flex-1 max-w-lg w-full mx-auto px-3.5 pt-4 pb-safe">
 
-            <!-- ==========================================
-                 MÓDULO 1: ÁREA DO CONDOMÍNIO (SOLICITANTE)
-                 ========================================== -->
-            <section id="clientPanel" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <!-- Faixa Identificadora: Área do Condomínio -->
-                <div class="bg-emerald-950 text-emerald-100 px-6 py-2 flex items-center justify-between border-b border-emerald-800/60">
-                    <span class="text-xs font-bold uppercase tracking-wider flex items-center gap-2">
-                        <i class="fa-solid fa-building-user text-emerald-400"></i>
-                        Área do Condomínio
+        <!-- ==========================================
+             TELA 1: ÁREA DO CONDOMÍNIO (SOLICITANTE)
+             ========================================== -->
+        <section id="clientPanel" class="space-y-4">
+            <!-- Cartão Hero do Condomínio -->
+            <div class="bg-gradient-to-br from-emerald-700 via-emerald-800 to-teal-900 rounded-3xl p-5 text-white shadow-lg shadow-emerald-900/15 relative overflow-hidden">
+                <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-white/10 blur-xl pointer-events-none"></div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[10px] font-bold uppercase tracking-widest bg-white/15 px-2.5 py-1 rounded-full border border-white/20">
+                        <i class="fa-solid fa-building-user mr-1"></i>Área do Condomínio
                     </span>
-                    <span class="text-[11px] text-emerald-300 font-medium">Portal do Solicitante</span>
+                    <span class="text-[11px] text-emerald-200 font-medium">
+                        <i class="fa-solid fa-wrench text-amber-300 mr-1"></i>Leandro Serviços
+                    </span>
+                </div>
+                <h2 class="text-xl font-extrabold tracking-tight">Pinheiros do Sul II Residence</h2>
+                <p class="text-xs text-emerald-100/90 mt-0.5">Abertura e acompanhamento de ordens de serviço</p>
+
+                <!-- Sessão Ativa do Solicitante -->
+                <div id="clientSessionBar" class="hidden mt-4 pt-3 border-t border-white/15 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center shrink-0 text-xs font-bold">
+                            <i class="fa-solid fa-user-check text-emerald-200"></i>
+                        </div>
+                        <div class="truncate">
+                            <p id="loggedUserNameDisplay" class="text-xs font-bold text-white truncate">---</p>
+                            <p id="loggedUserRoleDisplay" class="text-[10px] text-emerald-200 uppercase font-semibold">---</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="logoutRequester()" class="bg-white/15 hover:bg-white/25 active:scale-95 text-white text-[11px] font-semibold px-3 py-1.5 rounded-xl transition shrink-0 cursor-pointer">
+                        <i class="fa-solid fa-right-from-bracket mr-1"></i>Sair
+                    </button>
+                </div>
+            </div>
+
+            <!-- TELA DE AUTENTICAÇÃO / CADASTRO (CONDOMÍNIO) -->
+            <div id="requesterAuthBox" class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80">
+                <div class="text-center mb-4">
+                    <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-2 text-xl">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </div>
+                    <h3 class="text-base font-extrabold text-slate-800">Acesso do Solicitante</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Crie seu usuário para começar ou entre na sua conta.</p>
                 </div>
 
-                <!-- Cabeçalho do Condomínio -->
-                <div class="bg-gradient-to-r from-emerald-700 to-teal-700 px-6 py-5 text-white">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
+                <!-- Abas Criar Usuário / Entrar -->
+                <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-2xl mb-4">
+                    <button type="button" id="tabClientRegister" onclick="switchClientAuthTab('register')" class="py-2.5 text-xs font-bold rounded-xl bg-white text-emerald-700 shadow-xs transition cursor-pointer">
+                        <i class="fa-solid fa-user-plus mr-1"></i> Criar Usuário
+                    </button>
+                    <button type="button" id="tabClientLogin" onclick="switchClientAuthTab('login')" class="py-2.5 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition cursor-pointer">
+                        <i class="fa-solid fa-right-to-bracket mr-1"></i> Entrar
+                    </button>
+                </div>
+
+                <!-- FORMULÁRIO CRIAR CONTA CONDOMÍNIO -->
+                <form id="clientRegisterForm" onsubmit="handleRequesterRegister(event)" class="space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Seu Nome Completo *</label>
+                        <input type="text" id="regClientFullName" required placeholder="Ex: João Silva" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Cargo / Perfil *</label>
+                        <select id="regClientRole" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="Síndico(a)">Síndico(a)</option>
+                            <option value="Zelador(a)">Zelador(a)</option>
+                            <option value="Subsíndico(a)">Subsíndico(a)</option>
+                            <option value="Administração / Portaria">Administração / Portaria</option>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
                         <div>
-                            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-100 bg-white/15 px-2.5 py-0.5 rounded-full">Cliente Solicitante</span>
-                            <h2 class="text-xl sm:text-2xl font-bold mt-1.5">Pinheiros do Sul II Residence</h2>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Usuário *</label>
+                            <input type="text" id="regClientUsername" required placeholder="Ex: joao" class="w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                         </div>
-                        <div class="flex items-center gap-2">
-                            <button type="button" onclick="openReportModal()" class="bg-white/15 hover:bg-white/25 text-white px-3 py-2 rounded-xl backdrop-blur-sm border border-white/25 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
-                                <i class="fa-solid fa-file-pdf text-rose-300"></i>
-                                <span>Relatório PDF</span>
-                            </button>
-                            <div class="bg-white/15 px-3.5 py-2 rounded-xl backdrop-blur-sm border border-white/20 text-right">
-                                <p class="text-[11px] text-emerald-100">Empresa Credenciada</p>
-                                <p class="text-sm font-bold flex items-center gap-1.5 justify-end">
-                                    <i class="fa-solid fa-wrench text-amber-300"></i> Leandro Serviços
-                                </p>
-                            </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Senha *</label>
+                            <input type="password" id="regClientPassword" required minlength="4" placeholder="Mín. 4 dígitos" class="w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
                         </div>
                     </div>
 
-                    <!-- Barra de Sessão do Solicitante Logado -->
-                    <div id="clientSessionBar" class="hidden mt-4 pt-3 border-t border-white/20 flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <div class="flex items-center gap-2">
-                            <div class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center font-bold">
-                                <i class="fa-solid fa-user-check text-emerald-200"></i>
+                    <div id="clientRegisterError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 px-3.5 py-2.5 rounded-2xl font-medium"></div>
+
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold py-3.5 px-5 rounded-2xl shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition cursor-pointer">
+                        <i class="fa-solid fa-user-check"></i>
+                        <span>Criar Conta e Entrar</span>
+                    </button>
+                </form>
+
+                <!-- FORMULÁRIO ENTRAR CONDOMÍNIO -->
+                <form id="clientLoginForm" onsubmit="handleRequesterLogin(event)" class="hidden space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Usuário *</label>
+                        <input type="text" id="clientLoginUsername" required placeholder="Digite seu usuário" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Senha *</label>
+                        <input type="password" id="clientLoginPassword" required placeholder="Digite sua senha" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div id="clientLoginError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 px-3.5 py-2.5 rounded-2xl font-medium"></div>
+
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold py-3.5 px-5 rounded-2xl shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition cursor-pointer">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                        <span>Acessar Condomínio</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- ÁREA LOGADA DO CONDOMÍNIO -->
+            <div id="clientAuthenticatedArea" class="hidden space-y-4">
+                <!-- Formulário de Nova Ordem de Serviço -->
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80">
+                    <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-2 mb-3.5">
+                        <span class="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs">
+                            <i class="fa-solid fa-plus"></i>
+                        </span>
+                        Nova Ordem de Serviço
+                    </h3>
+
+                    <form id="ticketForm" onsubmit="createTicket(event)" class="space-y-3.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Local / Bloco / Área *</label>
+                            <input type="text" id="ticketLocation" required placeholder="Ex: Portão Garagem Bloco A" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Categoria *</label>
+                                <select id="ticketCategory" required class="w-full px-3 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <option value="Motores">⚙️ Motores</option>
+                                    <option value="CFTV">📹 CFTV</option>
+                                    <option value="Interfones">📞 Interfones</option>
+                                    <option value="Iluminação">💡 Iluminação</option>
+                                    <option value="Cerca Elétrica">⚡ Cerca Elétrica</option>
+                                    <option value="Alarmes">🚨 Alarmes</option>
+                                </select>
                             </div>
                             <div>
-                                <span class="text-emerald-100">Usuário conectado:</span>
-                                <strong id="loggedUserNameDisplay" class="text-white ml-1">---</strong>
-                                <span id="loggedUserRoleDisplay" class="ml-1.5 bg-emerald-950/50 text-emerald-200 px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase">---</span>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Prioridade *</label>
+                                <select id="ticketPriority" required class="w-full px-3 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <option value="Normal">🟢 Normal</option>
+                                    <option value="Alta">🟡 Alta</option>
+                                    <option value="Urgente">🔴 Urgente</option>
+                                </select>
                             </div>
                         </div>
-                        <button type="button" onclick="logoutRequester()" class="bg-white/15 hover:bg-white/25 text-white px-3 py-1 rounded-lg font-medium transition flex items-center gap-1.5 cursor-pointer">
-                            <i class="fa-solid fa-right-from-bracket"></i>
-                            <span>Sair / Trocar Conta</span>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Descrição do Problema *</label>
+                            <textarea id="ticketDescription" rows="3" required placeholder="Descreva o defeito encontrado..." class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Observação (Opcional)</label>
+                            <input type="text" id="ticketObservation" placeholder="Ex: Chave na portaria, horário de acesso..." class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold py-3.5 px-5 rounded-2xl shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition cursor-pointer">
+                            <i class="fa-solid fa-paper-plane"></i>
+                            <span>Enviar para Leandro Serviços</span>
                         </button>
-                    </div>
+                    </form>
                 </div>
 
-                <div class="p-6 space-y-6">
-                    <!-- ÁREA DE LOGIN / CADASTRO DO SOLICITANTE -->
-                    <div id="requesterAuthBox" class="bg-slate-50 rounded-2xl p-6 border border-slate-200/90 shadow-inner">
-                        <div class="max-w-md mx-auto">
-                            <div class="text-center mb-4">
-                                <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-2.5 text-xl shadow-sm">
-                                    <i class="fa-solid fa-user-shield"></i>
-                                </div>
-                                <h3 class="text-lg font-bold text-slate-800">Acesso — Área do Condomínio</h3>
-                                <p class="text-xs text-slate-500 mt-1">Entre com seu usuário e senha ou cadastre uma nova conta do <strong>Pinheiros do Sul II Residence</strong>.</p>
-                            </div>
-
-                            <!-- Abas Entrar / Criar Conta -->
-                            <div class="grid grid-cols-2 gap-1 bg-slate-200/80 p-1 rounded-xl mb-5">
-                                <button type="button" id="tabClientLogin" onclick="switchClientAuthTab('login')" class="py-2 text-xs font-bold rounded-lg bg-white text-emerald-700 shadow-sm transition cursor-pointer">
-                                    <i class="fa-solid fa-right-to-bracket mr-1"></i> Entrar
-                                </button>
-                                <button type="button" id="tabClientRegister" onclick="switchClientAuthTab('register')" class="py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-800 transition cursor-pointer">
-                                    <i class="fa-solid fa-user-plus mr-1"></i> Criar Usuário
-                                </button>
-                            </div>
-
-                            <!-- FORMULÁRIO DE LOGIN DO CONDOMÍNIO -->
-                            <form id="clientLoginForm" onsubmit="handleRequesterLogin(event)" class="space-y-4">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Usuário / Login *</label>
-                                    <input type="text" id="clientLoginUsername" required placeholder="Ex: sindico" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                                </div>
-
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Senha *</label>
-                                    <input type="password" id="clientLoginPassword" required placeholder="Digite sua senha" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                                </div>
-
-                                <div id="clientLoginError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl font-medium"></div>
-
-                                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold py-3 px-5 rounded-xl shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition cursor-pointer">
-                                    <i class="fa-solid fa-right-to-bracket"></i>
-                                    <span>Entrar na Área do Condomínio</span>
-                                </button>
-
-                                <div class="bg-emerald-50/70 border border-emerald-200/70 rounded-xl p-3 text-[11px] text-slate-600">
-                                    <p class="font-semibold text-emerald-800 mb-1"><i class="fa-solid fa-circle-info mr-1"></i>Conta de teste disponível (ou crie a sua na aba acima):</p>
-                                    <p>Usuário: <strong class="font-mono text-slate-800">sindico</strong> • Senha: <strong class="font-mono text-slate-800">1234</strong></p>
-                                </div>
-                            </form>
-
-                            <!-- FORMULÁRIO DE CADASTRO DO CONDOMÍNIO -->
-                            <form id="clientRegisterForm" onsubmit="handleRequesterRegister(event)" class="hidden space-y-3.5">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nome Completo *</label>
-                                    <input type="text" id="regClientFullName" required placeholder="Ex: Maria Oliveira" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                                </div>
-
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Cargo / Função no Condomínio *</label>
-                                    <select id="regClientRole" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                                        <option value="Síndico(a)">Síndico(a)</option>
-                                        <option value="Zelador(a)">Zelador(a)</option>
-                                        <option value="Subsíndico(a)">Subsíndico(a)</option>
-                                        <option value="Administração / Portaria">Administração / Portaria</option>
-                                        <option value="Morador(a) Autorizado(a)">Morador(a) Autorizado(a)</option>
-                                    </select>
-                                </div>
-
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Crie um Usuário *</label>
-                                        <input type="text" id="regClientUsername" required placeholder="Ex: maria.sindica" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Crie uma Senha *</label>
-                                        <input type="password" id="regClientPassword" required minlength="4" placeholder="Mín. 4 caracteres" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                                    </div>
-                                </div>
-
-                                <div id="clientRegisterError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl font-medium"></div>
-
-                                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold py-3 px-5 rounded-xl shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition cursor-pointer">
-                                    <i class="fa-solid fa-user-check"></i>
-                                    <span>Criar Conta e Acessar</span>
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-
-                    <!-- Formulário de Abertura de Chamado (Visível após Login) -->
-                    <div id="newTicketBox" class="hidden bg-slate-50 rounded-2xl p-5 border border-slate-200/80">
-                        <h3 class="text-base font-bold text-slate-800 flex items-center gap-2 mb-4">
-                            <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm">
-                                <i class="fa-solid fa-plus"></i>
-                            </span>
-                            Abrir Novo Chamado de Manutenção
+                <!-- Lista de Chamados do Condomínio -->
+                <div class="space-y-2.5">
+                    <div class="flex items-center justify-between px-1">
+                        <h3 class="text-sm font-extrabold text-slate-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-clipboard-list text-emerald-600"></i>
+                            Ordens de Serviço (<span id="clientCountLabel">0</span>)
                         </h3>
-
-                        <form id="ticketForm" onsubmit="createTicket(event)" class="space-y-4">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Solicitante Identificado</label>
-                                    <input type="text" id="ticketRequester" readonly class="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-300 rounded-xl text-sm text-slate-600 font-medium cursor-not-allowed">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Local / Bloco / Área *</label>
-                                    <input type="text" id="ticketLocation" required placeholder="Ex: Bloco B - Garagem Subsolo" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                                </div>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Categoria de Serviço *</label>
-                                    <select id="ticketCategory" required class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                                        <option value="Motores">⚙️ Motores</option>
-                                        <option value="CFTV">📹 CFTV</option>
-                                        <option value="Interfones">📞 Interfones</option>
-                                        <option value="Iluminação">💡 Iluminação</option>
-                                        <option value="Cerca Elétrica">⚡ Cerca Elétrica</option>
-                                        <option value="Alarmes">🚨 Alarmes</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nível de Prioridade *</label>
-                                    <select id="ticketPriority" required class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                                        <option value="Normal">🟢 Normal (Rotina)</option>
-                                        <option value="Alta">🟡 Alta (Atenção Rápida)</option>
-                                        <option value="Urgente">🔴 Urgente (Emergência)</option>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Descrição do Problema *</label>
-                                <textarea id="ticketDescription" rows="3" required placeholder="Descreva detalhadamente o problema encontrado para agilizar o diagnóstico da Leandro Serviços..." class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
-                            </div>
-
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-1">Observações Adicionais (Opcional)</label>
-                                <input type="text" id="ticketObservation" placeholder="Ex: Chave da casa de máquinas na portaria, procurar o zelador João..." class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                            </div>
-
-                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold py-3 px-5 rounded-xl shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition cursor-pointer">
-                                <i class="fa-solid fa-paper-plane"></i>
-                                <span>Enviar Chamado para Leandro Serviços</span>
-                            </button>
-                        </form>
+                        <button type="button" onclick="openReportModal()" class="text-xs font-bold text-emerald-700 bg-emerald-100/80 hover:bg-emerald-200/70 px-3 py-1.5 rounded-xl transition cursor-pointer">
+                            <i class="fa-solid fa-file-pdf text-rose-600 mr-1"></i>PDF
+                        </button>
                     </div>
 
-                    <!-- Histórico e Acompanhamento pelo Condomínio -->
-                    <div id="clientHistoryBox" class="hidden">
-                        <div class="flex items-center justify-between mb-3">
-                            <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
-                                <i class="fa-solid fa-clipboard-list text-slate-500"></i>
-                                Chamados do Pinheiros do Sul II
-                            </h3>
-                            <button type="button" onclick="openReportModal()" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg border border-emerald-200 transition cursor-pointer">
-                                <i class="fa-solid fa-file-pdf text-rose-600"></i> Exportar PDF
-                            </button>
-                        </div>
-                        <div id="clientTicketList" class="space-y-3">
-                            <!-- Renderizado via JS -->
-                        </div>
+                    <div id="clientTicketList" class="space-y-3">
+                        <!-- Renderizado via JS -->
                     </div>
                 </div>
-            </section>
+            </div>
+        </section>
 
-            <!-- ==========================================
-                 MÓDULO 2: ÁREA DE LEANDRO SERVIÇOS (PAINEL)
-                 ========================================== -->
-            <section id="companyPanel" class="hidden bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden relative">
-                
-                <!-- Faixa Identificadora: Área de Leandro Serviços -->
-                <div class="bg-blue-950 text-blue-100 px-6 py-2 flex items-center justify-between border-b border-blue-800/60">
-                    <span class="text-xs font-bold uppercase tracking-wider flex items-center gap-2">
-                        <i class="fa-solid fa-screwdriver-wrench text-blue-400"></i>
-                        Área de Leandro Serviços
+        <!-- ==========================================
+             TELA 2: ÁREA DE LEANDRO SERVIÇOS (TÉCNICO)
+             ========================================== -->
+        <section id="companyPanel" class="hidden space-y-4">
+            <!-- Cartão Hero da Leandro Serviços -->
+            <div class="bg-gradient-to-br from-blue-900 via-blue-950 to-indigo-950 rounded-3xl p-5 text-white shadow-lg shadow-blue-950/20 relative overflow-hidden">
+                <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-blue-400/15 blur-xl pointer-events-none"></div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[10px] font-bold uppercase tracking-widest bg-white/15 px-2.5 py-1 rounded-full border border-white/20">
+                        <i class="fa-solid fa-screwdriver-wrench mr-1 text-sky-300"></i>Área de Leandro Serviços
                     </span>
-                    <span class="text-[11px] text-blue-300 font-medium">Recebimento & Execução Técnica</span>
+                    <span class="text-[11px] text-blue-200 font-medium">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block mr-1"></span>Online
+                    </span>
                 </div>
+                <h2 class="text-xl font-extrabold tracking-tight">Leandro Serviços</h2>
+                <p class="text-xs text-blue-200 mt-0.5">Cliente: Pinheiros do Sul II Residence</p>
 
-                <!-- Notificação Push Flutuante (Aparece quando chega chamado) -->
-                <div id="pushNotificationBanner" class="hidden absolute top-12 right-4 left-4 sm:left-auto sm:w-96 z-30 bg-slate-900/95 backdrop-blur-md text-white p-3.5 rounded-2xl shadow-2xl border border-blue-500/40 animate-push cursor-pointer" onclick="dismissPush()">
-                    <div class="flex items-start gap-3">
-                        <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center shrink-0 mt-0.5">
-                            <i class="fa-solid fa-bell text-white animate-bounce"></i>
+                <!-- Sessão Ativa do Técnico -->
+                <div id="companySessionBar" class="hidden mt-4 pt-3 border-t border-white/15 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center shrink-0 text-xs font-bold">
+                            <i class="fa-solid fa-user-gear text-sky-200"></i>
                         </div>
-                        <div class="flex-1 min-w-0">
-                            <p id="pushTitle" class="text-xs font-bold text-blue-300 truncate">Novo Chamado</p>
-                            <p id="pushBody" class="text-[11px] text-slate-200 line-clamp-2 mt-0.5">Detalhes do chamado</p>
+                        <div class="truncate">
+                            <p id="loggedTechNameDisplay" class="text-xs font-bold text-white truncate">---</p>
+                            <p id="loggedTechRoleDisplay" class="text-[10px] text-blue-200 uppercase font-semibold">---</p>
                         </div>
                     </div>
-                </div>
-
-                <!-- Cabeçalho do Painel Leandro Serviços -->
-                <div class="bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-900 text-white px-6 py-5">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div class="flex items-center gap-3">
-                            <div class="w-11 h-11 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center font-extrabold text-lg border border-white/20">
-                                LS
-                            </div>
-                            <div>
-                                <span class="text-xs font-semibold uppercase tracking-wider text-blue-200 bg-white/15 px-2.5 py-0.5 rounded-full">Empresa Prestadora</span>
-                                <h2 class="font-bold text-xl sm:text-2xl mt-1">Leandro Serviços</h2>
-                            </div>
-                        </div>
-
-                        <div class="flex items-center gap-2">
-                            <div id="companyHeaderActions" class="hidden flex items-center gap-2">
-                                <button type="button" onclick="openReportModal()" title="Gerar Relatório PDF" class="bg-white/15 hover:bg-white/25 text-white px-3 py-2 rounded-xl backdrop-blur-sm border border-white/25 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
-                                    <i class="fa-solid fa-file-pdf text-rose-300"></i>
-                                    <span>Relatório PDF</span>
-                                </button>
-                                <button type="button" onclick="sendWhatsAppSummary()" title="Compartilhar resumo no WhatsApp" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow transition cursor-pointer">
-                                    <i class="fa-brands fa-whatsapp text-base"></i>
-                                    <span class="hidden sm:inline">WhatsApp</span>
-                                </button>
-                            </div>
-                            <div class="bg-white/15 px-3.5 py-2 rounded-xl backdrop-blur-sm border border-white/20 text-right">
-                                <p class="text-[11px] text-blue-200">Cliente Atendido</p>
-                                <p class="text-xs sm:text-sm font-bold flex items-center gap-1.5 justify-end">
-                                    <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span> Pinheiros do Sul II
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Barra de Sessão do Técnico Logado -->
-                    <div id="companySessionBar" class="hidden mt-4 pt-3 border-t border-white/20 flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <div class="flex items-center gap-2">
-                            <div class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center font-bold">
-                                <i class="fa-solid fa-user-gear text-sky-200"></i>
-                            </div>
-                            <div>
-                                <span class="text-blue-200">Técnico conectado:</span>
-                                <strong id="loggedTechNameDisplay" class="text-white ml-1">---</strong>
-                            </div>
-                        </div>
-                        <button type="button" onclick="logoutCompanyTech()" class="bg-white/15 hover:bg-white/25 text-white px-3 py-1 rounded-lg font-medium transition flex items-center gap-1.5 cursor-pointer">
-                            <i class="fa-solid fa-right-from-bracket"></i>
-                            <span>Sair / Trocar Conta</span>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="sendWhatsAppSummary()" title="WhatsApp" class="w-8 h-8 rounded-xl bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white flex items-center justify-center shadow transition cursor-pointer">
+                            <i class="fa-brands fa-whatsapp text-sm"></i>
+                        </button>
+                        <button type="button" onclick="logoutCompanyTech()" class="bg-white/15 hover:bg-white/25 active:scale-95 text-white text-[11px] font-semibold px-3 py-1.5 rounded-xl transition cursor-pointer">
+                            <i class="fa-solid fa-right-from-bracket mr-1"></i>Sair
                         </button>
                     </div>
                 </div>
+            </div>
 
-                <div class="p-6 space-y-6">
-                    <!-- TELA DE LOGIN / CADASTRO DA EQUIPE LEANDRO SERVIÇOS -->
-                    <div id="companyAuthBox" class="bg-slate-50 rounded-2xl p-6 border border-slate-200/90 shadow-inner">
-                        <div class="max-w-md mx-auto">
-                            <div class="text-center mb-4">
-                                <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center mx-auto mb-2.5 text-xl shadow-sm">
-                                    <i class="fa-solid fa-id-badge"></i>
-                                </div>
-                                <h3 class="text-lg font-bold text-slate-800">Acesso — Área de Leandro Serviços</h3>
-                                <p class="text-xs text-slate-500 mt-1">Entre com seu usuário e senha ou cadastre um novo técnico para gerenciar as ordens de serviço.</p>
-                            </div>
+            <!-- TELA DE AUTENTICAÇÃO / CADASTRO (LEANDRO SERVIÇOS) -->
+            <div id="companyAuthBox" class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80">
+                <div class="text-center mb-4">
+                    <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center mx-auto mb-2 text-xl">
+                        <i class="fa-solid fa-id-badge"></i>
+                    </div>
+                    <h3 class="text-base font-extrabold text-slate-800">Acesso Técnico</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Cadastre seu usuário técnico ou faça login para atender.</p>
+                </div>
 
-                            <!-- Abas Entrar / Criar Conta Técnico -->
-                            <div class="grid grid-cols-2 gap-1 bg-slate-200/80 p-1 rounded-xl mb-5">
-                                <button type="button" id="tabCompanyLogin" onclick="switchCompanyAuthTab('login')" class="py-2 text-xs font-bold rounded-lg bg-white text-blue-700 shadow-sm transition cursor-pointer">
-                                    <i class="fa-solid fa-right-to-bracket mr-1"></i> Entrar
-                                </button>
-                                <button type="button" id="tabCompanyRegister" onclick="switchCompanyAuthTab('register')" class="py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-800 transition cursor-pointer">
-                                    <i class="fa-solid fa-user-plus mr-1"></i> Criar Usuário
-                                </button>
-                            </div>
+                <!-- Abas Criar Usuário / Entrar -->
+                <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-2xl mb-4">
+                    <button type="button" id="tabCompanyRegister" onclick="switchCompanyAuthTab('register')" class="py-2.5 text-xs font-bold rounded-xl bg-white text-blue-700 shadow-xs transition cursor-pointer">
+                        <i class="fa-solid fa-user-plus mr-1"></i> Criar Usuário
+                    </button>
+                    <button type="button" id="tabCompanyLogin" onclick="switchCompanyAuthTab('login')" class="py-2.5 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition cursor-pointer">
+                        <i class="fa-solid fa-right-to-bracket mr-1"></i> Entrar
+                    </button>
+                </div>
 
-                            <!-- FORMULÁRIO LOGIN TÉCNICO -->
-                            <form id="companyLoginForm" onsubmit="handleCompanyLogin(event)" class="space-y-4">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Usuário / Login *</label>
-                                    <input type="text" id="techLoginUsername" required placeholder="Ex: leandro" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Senha *</label>
-                                    <input type="password" id="techLoginPassword" required placeholder="Digite sua senha" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                </div>
+                <!-- FORMULÁRIO CRIAR CONTA TÉCNICO -->
+                <form id="companyRegisterForm" onsubmit="handleCompanyRegister(event)" class="space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nome do Técnico *</label>
+                        <input type="text" id="regTechFullName" required placeholder="Ex: Leandro" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
 
-                                <div id="companyLoginError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl font-medium"></div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Função *</label>
+                        <select id="regTechRole" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="Proprietário / Técnico Líder">Proprietário / Técnico Líder</option>
+                            <option value="Técnico de Campo">Técnico de Campo</option>
+                            <option value="Plantão Emergencial">Plantão Emergencial</option>
+                        </select>
+                    </div>
 
-                                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold py-3 px-5 rounded-xl text-sm shadow-md shadow-blue-600/20 flex items-center justify-center gap-2 transition cursor-pointer">
-                                    <i class="fa-solid fa-right-to-bracket"></i>
-                                    <span>Entrar na Área de Leandro Serviços</span>
-                                </button>
-
-                                <div class="bg-blue-50/80 border border-blue-200/70 rounded-xl p-3 text-[11px] text-slate-600">
-                                    <p class="font-semibold text-blue-800 mb-1"><i class="fa-solid fa-key mr-1"></i>Conta de teste disponível (ou cadastre a sua na aba acima):</p>
-                                    <p>Usuário: <strong class="font-mono text-slate-800">leandro</strong> • Senha: <strong class="font-mono text-slate-800">4321</strong></p>
-                                </div>
-                            </form>
-
-                            <!-- FORMULÁRIO CADASTRO TÉCNICO -->
-                            <form id="companyRegisterForm" onsubmit="handleCompanyRegister(event)" class="hidden space-y-3.5">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nome do Técnico *</label>
-                                    <input type="text" id="regTechFullName" required placeholder="Ex: Rafael Santos" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Função / Especialidade *</label>
-                                    <select id="regTechRole" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                        <option value="Proprietário / Técnico Líder">Proprietário / Técnico Líder</option>
-                                        <option value="Técnico de Campo">Técnico de Campo</option>
-                                        <option value="Plantão Emergencial">Plantão Emergencial</option>
-                                    </select>
-                                </div>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Crie um Usuário *</label>
-                                        <input type="text" id="regTechUsername" required placeholder="Ex: rafael" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Crie uma Senha *</label>
-                                        <input type="password" id="regTechPassword" required minlength="4" placeholder="Mín. 4 caracteres" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                                    </div>
-                                </div>
-
-                                <div id="companyRegisterError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl font-medium"></div>
-
-                                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold py-3 px-5 rounded-xl text-sm shadow-md shadow-blue-600/20 flex items-center justify-center gap-2 transition cursor-pointer">
-                                    <i class="fa-solid fa-user-check"></i>
-                                    <span>Cadastrar Técnico e Entrar</span>
-                                </button>
-                            </form>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Usuário *</label>
+                            <input type="text" id="regTechUsername" required placeholder="Ex: leandro" class="w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Senha *</label>
+                            <input type="password" id="regTechPassword" required minlength="4" placeholder="Mín. 4 dígitos" class="w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                         </div>
                     </div>
 
-                    <!-- ÁREA AUTENTICADA DA EMPRESA (Indicadores + Filtros + Lista de Serviços) -->
-                    <div id="companyAuthenticatedArea" class="hidden space-y-5">
-                        <!-- Resumo Operacional -->
-                        <div id="companyStatsBar" class="grid grid-cols-3 gap-3">
-                            <div class="bg-amber-50 rounded-xl p-3.5 text-center border border-amber-200/80">
-                                <p class="text-xs font-semibold text-amber-800">Novos Chamados</p>
-                                <p id="statNew" class="text-2xl font-extrabold text-amber-600 mt-0.5">0</p>
-                            </div>
-                            <div class="bg-sky-50 rounded-xl p-3.5 text-center border border-sky-200/80">
-                                <p class="text-xs font-semibold text-sky-800">Em Execução</p>
-                                <p id="statProgress" class="text-2xl font-extrabold text-sky-600 mt-0.5">0</p>
-                            </div>
-                            <div class="bg-emerald-50 rounded-xl p-3.5 text-center border border-emerald-200/80">
-                                <p class="text-xs font-semibold text-emerald-800">Concluídos</p>
-                                <p id="statDone" class="text-2xl font-extrabold text-emerald-600 mt-0.5">0</p>
-                            </div>
-                        </div>
+                    <div id="companyRegisterError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 px-3.5 py-2.5 rounded-2xl font-medium"></div>
 
-                        <!-- Barra de Filtros -->
-                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
-                            <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
-                                <i class="fa-solid fa-list-check text-blue-600"></i>
-                                Ordens de Serviço Recebidas
-                            </h3>
-                            <div class="flex items-center gap-1.5 flex-wrap">
-                                <button type="button" onclick="setCompanyFilter('all')" id="filter-all" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-600 text-white transition cursor-pointer">Todos</button>
-                                <button type="button" onclick="setCompanyFilter('Aberto')" id="filter-Aberto" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">Novos</button>
-                                <button type="button" onclick="setCompanyFilter('Em Atendimento')" id="filter-Em Atendimento" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">Em Andamento</button>
-                                <button type="button" onclick="setCompanyFilter('Concluído')" id="filter-Concluído" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">Concluídos</button>
-                            </div>
-                        </div>
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold py-3.5 px-5 rounded-2xl shadow-md shadow-blue-600/20 flex items-center justify-center gap-2 transition cursor-pointer">
+                        <i class="fa-solid fa-user-check"></i>
+                        <span>Cadastrar Técnico e Entrar</span>
+                    </button>
+                </form>
 
-                        <!-- Lista de Ordens de Serviço -->
-                        <div id="companyTicketList" class="space-y-3">
-                            <!-- Renderizado via JS -->
-                        </div>
+                <!-- FORMULÁRIO ENTRAR TÉCNICO -->
+                <form id="companyLoginForm" onsubmit="handleCompanyLogin(event)" class="hidden space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Usuário *</label>
+                        <input type="text" id="techLoginUsername" required placeholder="Digite seu usuário" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Senha *</label>
+                        <input type="password" id="techLoginPassword" required placeholder="Digite sua senha" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+
+                    <div id="companyLoginError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 px-3.5 py-2.5 rounded-2xl font-medium"></div>
+
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold py-3.5 px-5 rounded-2xl shadow-md shadow-blue-600/20 flex items-center justify-center gap-2 transition cursor-pointer">
+                        <i class="fa-solid fa-right-to-bracket"></i>
+                        <span>Acessar Painel Técnico</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- ÁREA LOGADA DA LEANDRO SERVIÇOS -->
+            <div id="companyAuthenticatedArea" class="hidden space-y-4">
+                <!-- Cards de Indicadores Compactos -->
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div class="bg-white rounded-2xl p-3 text-center border border-amber-200/80 shadow-xs">
+                        <p class="text-[11px] font-bold text-amber-700">Novos</p>
+                        <p id="statNew" class="text-2xl font-extrabold text-amber-600 mt-0.5">0</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-3 text-center border border-sky-200/80 shadow-xs">
+                        <p class="text-[11px] font-bold text-sky-700">Andamento</p>
+                        <p id="statProgress" class="text-2xl font-extrabold text-sky-600 mt-0.5">0</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-3 text-center border border-emerald-200/80 shadow-xs">
+                        <p class="text-[11px] font-bold text-emerald-700">Concluídos</p>
+                        <p id="statDone" class="text-2xl font-extrabold text-emerald-600 mt-0.5">0</p>
                     </div>
                 </div>
-            </section>
-        </div>
+
+                <!-- Filtros Deslizáveis Mobile -->
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+                    <button type="button" onclick="setCompanyFilter('all')" id="filter-all" class="px-3.5 py-2 rounded-2xl text-xs font-bold bg-blue-600 text-white shadow-xs whitespace-nowrap transition cursor-pointer">Todos</button>
+                    <button type="button" onclick="setCompanyFilter('Aberto')" id="filter-Aberto" class="px-3.5 py-2 rounded-2xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap transition cursor-pointer">Aguardando</button>
+                    <button type="button" onclick="setCompanyFilter('Em Andamento')" id="filter-Em Andamento" class="px-3.5 py-2 rounded-2xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap transition cursor-pointer">Em Andamento</button>
+                    <button type="button" onclick="setCompanyFilter('Concluído')" id="filter-Concluído" class="px-3.5 py-2 rounded-2xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap transition cursor-pointer">Concluídos</button>
+                </div>
+
+                <!-- Lista de Ordens de Serviço -->
+                <div id="companyTicketList" class="space-y-3">
+                    <!-- Renderizado via JS -->
+                </div>
+            </div>
+        </section>
     </main>
 
     <!-- ==========================================
-         MODAL DE CONCLUSÃO DE CHAMADO (TÉCNICO)
+         BARRA DE NAVEGAÇÃO INFERIOR MOBILE (TAB BAR)
          ========================================== -->
-    <div id="finishModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+    <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-[0_-4px_20px_rgba(15,23,42,0.06)] bottom-nav-safe">
+        <div class="max-w-lg mx-auto grid grid-cols-2 px-3 py-1.5 gap-2">
+            <button id="navTabClient" type="button" onclick="switchView('client')" class="flex flex-col items-center justify-center py-2 px-3 rounded-2xl bg-emerald-50 text-emerald-700 font-bold transition cursor-pointer">
+                <i class="fa-solid fa-building-user text-base mb-0.5"></i>
+                <span class="text-[11px]">Condomínio</span>
+            </button>
+            <button id="navTabCompany" type="button" onclick="switchView('company')" class="flex flex-col items-center justify-center py-2 px-3 rounded-2xl text-slate-500 hover:bg-slate-50 font-semibold transition relative cursor-pointer">
+                <div class="relative">
+                    <i class="fa-solid fa-screwdriver-wrench text-base mb-0.5"></i>
+                    <span id="badgePendingBottom" class="hidden absolute -top-1.5 -right-3 bg-amber-500 text-slate-950 font-extrabold text-[9px] px-1.5 py-0.2 rounded-full shadow">0</span>
+                </div>
+                <span class="text-[11px]">Leandro Serviços</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==========================================
+         MODAL DE CONCLUSÃO DE CHAMADO (BOTTOM SHEET)
+         ========================================== -->
+    <div id="finishModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border-t sm:border border-slate-200">
+            <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-4 sm:hidden"></div>
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
                     <i class="fa-solid fa-circle-check text-emerald-600"></i>
-                    Concluir Ordem de Serviço
+                    Finalizar Ordem de Serviço
                 </h3>
-                <button type="button" onclick="closeFinishModal()" class="text-slate-400 hover:text-slate-600 text-lg cursor-pointer">
+                <button type="button" onclick="closeFinishModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
-            <p id="finishModalTicketInfo" class="text-xs text-slate-500 mb-4 bg-slate-50 p-3 rounded-xl border border-slate-200"></p>
+            <p id="finishModalTicketInfo" class="text-xs text-slate-600 mb-3.5 bg-slate-50 p-3 rounded-2xl border border-slate-200"></p>
             <div class="space-y-3">
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Técnico Responsável (Leandro Serviços)</label>
-                    <input type="text" id="techNameInput" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Técnico Responsável</label>
+                    <input type="text" id="techNameInput" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Laudo / Serviço Executado *</label>
-                    <textarea id="techNoteInput" rows="3" placeholder="Ex: Substituído sensor da central, realizados testes de abertura e fechamento com sucesso." class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Laudo / Serviço Realizado *</label>
+                    <textarea id="techNoteInput" rows="3" placeholder="Descreva o reparo executado..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
                 </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Observação Técnica / Recomendações (Opcional)</label>
-                    <input type="text" id="techObservationInput" placeholder="Ex: Recomendada revisão preventiva na fiação em 6 meses." class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Valor do Serviço Executado (R$)</label>
+                        <input type="text" id="techServiceValueInput" inputmode="decimal" oninput="formatCurrencyInput(this)" placeholder="Ex: 250,00" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-semibold text-emerald-700 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Observação Técnica (Opcional)</label>
+                        <input type="text" id="techObservationInput" placeholder="Recomendações preventivas..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
                 </div>
-                <div class="flex items-center justify-end gap-2 pt-2">
-                    <button type="button" onclick="closeFinishModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancelar</button>
-                    <button type="button" onclick="confirmFinishTicket()" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow cursor-pointer">Salvar e Finalizar OS</button>
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                    <button type="button" onclick="closeFinishModal()" class="py-3 rounded-2xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer">Cancelar</button>
+                    <button type="button" onclick="confirmFinishTicket()" class="py-3 rounded-2xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow cursor-pointer">Concluir OS</button>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         MODAL DE CONFIRMAÇÃO PARA ZERAR DADOS
+         ========================================== -->
+    <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3 text-xl">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-800">Zerar Todos os Dados?</h3>
+            <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">Isso apagará todas as contas criadas e ordens de serviço registradas para recomeçar totalmente do zero.</p>
+            <div class="grid grid-cols-2 gap-2.5 mt-5">
+                <button type="button" onclick="closeResetModal()" class="py-2.5 rounded-2xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200 cursor-pointer">Cancelar</button>
+                <button type="button" onclick="confirmResetAllData()" class="py-2.5 rounded-2xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow cursor-pointer">Sim, Zerar Tudo</button>
             </div>
         </div>
     </div>
@@ -578,89 +553,84 @@
     <!-- ==========================================
          MODAL GERADOR DE RELATÓRIO EM PDF
          ========================================== -->
-    <div id="reportModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col">
-            <!-- Barra de Controle do Modal (Oculta na Impressão) -->
-            <div class="no-print bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
-                <div class="flex items-center gap-2.5">
-                    <i class="fa-solid fa-file-pdf text-rose-400 text-lg"></i>
-                    <div>
-                        <h3 class="font-bold text-sm">Relatório Gerencial de Manutenção</h3>
-                        <p class="text-[11px] text-slate-400">Pinheiros do Sul II Residence & Leandro Serviços</p>
-                    </div>
+    <div id="reportModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col">
+            <!-- Barra Superior do Modal -->
+            <div class="no-print bg-slate-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-file-pdf text-rose-400 text-base"></i>
+                    <h3 class="font-bold text-xs sm:text-sm">Relatório PDF</h3>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
-                    <select id="reportStatusFilter" onchange="renderReportPreview()" class="bg-slate-800 text-white text-xs px-3 py-2 rounded-lg border border-slate-700 focus:outline-none">
-                        <option value="all">Todos os Chamados</option>
-                        <option value="Concluído">Apenas Concluídos</option>
-                        <option value="Em Atendimento">Em Atendimento</option>
+                <div class="flex items-center gap-1.5">
+                    <select id="reportStatusFilter" onchange="renderReportPreview()" class="bg-slate-800 text-white text-xs px-2.5 py-2 rounded-xl border border-slate-700 focus:outline-none">
+                        <option value="all">Todos</option>
+                        <option value="Concluído">Concluídos</option>
+                        <option value="Em Andamento">Em Andamento</option>
                         <option value="Aberto">Abertos</option>
                     </select>
-                    <button type="button" onclick="printReportPDF()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow flex items-center gap-1.5 transition cursor-pointer">
+                    <button type="button" onclick="printReportPDF()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-2 rounded-xl shadow flex items-center gap-1.5 cursor-pointer">
                         <i class="fa-solid fa-download"></i>
-                        <span>Baixar PDF / Imprimir</span>
+                        <span>Salvar PDF</span>
                     </button>
-                    <button type="button" onclick="closeReportModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
+                    <button type="button" onclick="closeReportModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer">
                         Fechar
                     </button>
                 </div>
             </div>
 
-            <!-- Área da Folha A4 (Imprimível em PDF) -->
-            <div class="overflow-y-auto p-4 sm:p-8 bg-slate-200/70 flex-1">
-                <div id="printableReportArea" class="bg-white max-w-3xl mx-auto p-6 sm:p-10 rounded-xl shadow-md border border-slate-200 text-slate-800">
-                    <!-- Cabeçalho Oficial do Documento -->
-                    <div class="border-b-2 border-slate-800 pb-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <!-- Área da Folha A4 -->
+            <div class="overflow-y-auto p-3 sm:p-8 bg-slate-200/70 flex-1">
+                <div id="printableReportArea" class="bg-white max-w-3xl mx-auto p-5 sm:p-10 rounded-2xl shadow-md border border-slate-200 text-slate-800">
+                    <div class="border-b-2 border-slate-800 pb-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
-                            <span class="text-[10px] font-bold uppercase tracking-widest text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded border border-emerald-200">Relatório Técnico de Manutenção</span>
-                            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">Pinheiros do Sul II Residence</h2>
-                            <p class="text-xs text-slate-500 mt-0.5">Prestadora Credenciada: <strong class="text-slate-700">Leandro Serviços</strong></p>
+                            <span class="text-[10px] font-bold uppercase tracking-widest text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">Relatório de Manutenção</span>
+                            <h2 class="text-lg sm:text-2xl font-extrabold text-slate-900 mt-1.5">Pinheiros do Sul II Residence</h2>
+                            <p class="text-xs text-slate-500">Prestadora: <strong class="text-slate-700">Leandro Serviços</strong></p>
                         </div>
-                        <div class="text-left sm:text-right text-xs text-slate-600 space-y-1 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <div class="text-xs text-slate-600 space-y-0.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
                             <p><strong>Emissão:</strong> <span id="reportGeneratedAt">--/--/----</span></p>
                             <p><strong>Emitido por:</strong> <span id="reportIssuerName">Administração</span></p>
-                            <p><strong>Filtro:</strong> <span id="reportFilterLabel">Todos os Chamados</span></p>
+                            <p><strong>Filtro:</strong> <span id="reportFilterLabel">Todos</span></p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-5">
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center">
+                            <p class="text-[10px] font-bold text-slate-500 uppercase">Total</p>
+                            <p id="repTotal" class="text-lg font-extrabold text-slate-800">0</p>
+                        </div>
+                        <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-center">
+                            <p class="text-[10px] font-bold text-amber-700 uppercase">Abertos</p>
+                            <p id="repOpen" class="text-lg font-extrabold text-amber-700">0</p>
+                        </div>
+                        <div class="bg-sky-50 border border-sky-200 rounded-xl p-2.5 text-center">
+                            <p class="text-[10px] font-bold text-sky-700 uppercase">Andamento</p>
+                            <p id="repProgress" class="text-lg font-extrabold text-sky-700">0</p>
+                        </div>
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-center">
+                            <p class="text-[10px] font-bold text-emerald-700 uppercase">Concluídos</p>
+                            <p id="repDone" class="text-lg font-extrabold text-emerald-700">0</p>
+                        </div>
+                        <div class="col-span-2 sm:col-span-1 bg-blue-50 border border-blue-200 rounded-xl p-2.5 text-center">
+                            <p class="text-[10px] font-bold text-blue-700 uppercase">Valor Total</p>
+                            <p id="repTotalValue" class="text-sm sm:text-base font-extrabold text-blue-800 mt-0.5">R$ 0,00</p>
                         </div>
                     </div>
 
-                    <!-- Resumo Quantitativo -->
-                    <div class="grid grid-cols-4 gap-3 mb-6">
-                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">
-                            <p class="text-[11px] font-semibold text-slate-500 uppercase">Total</p>
-                            <p id="repTotal" class="text-xl font-extrabold text-slate-800 mt-0.5">0</p>
-                        </div>
-                        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-center">
-                            <p class="text-[11px] font-semibold text-amber-700 uppercase">Abertos</p>
-                            <p id="repOpen" class="text-xl font-extrabold text-amber-700 mt-0.5">0</p>
-                        </div>
-                        <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 text-center">
-                            <p class="text-[11px] font-semibold text-sky-700 uppercase">Em Execução</p>
-                            <p id="repProgress" class="text-xl font-extrabold text-sky-700 mt-0.5">0</p>
-                        </div>
-                        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center">
-                            <p class="text-[11px] font-semibold text-emerald-700 uppercase">Concluídos</p>
-                            <p id="repDone" class="text-xl font-extrabold text-emerald-700 mt-0.5">0</p>
-                        </div>
-                    </div>
+                    <!-- Lista de Ordens no PDF -->
+                    <div id="reportItemsContainer" class="space-y-3 mb-8"></div>
 
-                    <!-- Tabela Detalhada de Ordens de Serviço -->
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Detalhamento das Ordens de Serviço</h4>
-                    <div id="reportItemsContainer" class="space-y-3">
-                        <!-- Renderizado via JS -->
-                    </div>
-
-                    <!-- Rodapé e Assinaturas -->
-                    <div class="mt-10 pt-6 border-t border-slate-300 grid grid-cols-1 sm:grid-cols-2 gap-8 text-center text-xs text-slate-600">
+                    <!-- Campos de Assinatura -->
+                    <div class="grid grid-cols-2 gap-6 pt-6 border-t border-slate-300 text-center text-xs text-slate-600">
                         <div>
-                            <div class="border-b border-slate-400 h-10 mb-2"></div>
+                            <div class="border-b border-slate-400 h-10 mb-1.5"></div>
                             <p class="font-bold text-slate-800">Pinheiros do Sul II Residence</p>
-                            <p class="text-[11px] text-slate-500">Síndico(a) / Administração</p>
+                            <p class="text-[10px] text-slate-500">Síndico / Zeladoria</p>
                         </div>
                         <div>
-                            <div class="border-b border-slate-400 h-10 mb-2"></div>
+                            <div class="border-b border-slate-400 h-10 mb-1.5"></div>
                             <p class="font-bold text-slate-800">Leandro Serviços</p>
-                            <p class="text-[11px] text-slate-500">Responsável Técnico</p>
+                            <p class="text-[10px] text-slate-500">Responsável Técnico</p>
                         </div>
                     </div>
                 </div>
@@ -668,69 +638,192 @@
         </div>
     </div>
 
-    <!-- Toast de Feedback -->
-    <div id="toastMessage" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs sm:text-sm px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2.5">
-        <i class="fa-solid fa-circle-info text-emerald-400"></i>
-        <span id="toastText">Mensagem</span>
+    <!-- Toast Mobile Flutuante -->
+    <div id="toastMessage" class="hidden fixed bottom-20 left-4 right-4 max-w-md mx-auto z-50 bg-slate-900/95 backdrop-blur-md text-white text-xs px-4 py-3 rounded-2xl shadow-xl border border-slate-700 flex items-center gap-2.5">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-sm"></i>
+        <span id="toastText" class="font-medium">Mensagem</span>
+    </div>
+
+    <!-- Modal de Instruções para Instalar no Celular (iOS / Android) -->
+    <div id="installGuideModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border-t sm:border border-slate-200">
+            <div class="w-10 h-1 bg-slate-300 rounded-full mx-auto mb-4 sm:hidden"></div>
+            <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-mobile-screen-button"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-extrabold text-slate-800">Baixar App no Celular</h3>
+                        <p class="text-[11px] text-slate-500">Funciona como aplicativo nativo em tela cheia</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeInstallGuideModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-xs text-slate-700 my-4">
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+                    <p class="font-extrabold text-slate-900 flex items-center gap-1.5 mb-1.5">
+                        <i class="fa-brands fa-android text-emerald-600 text-sm"></i> Android (Chrome / Edge)
+                    </p>
+                    <ol class="list-decimal list-inside space-y-1 text-slate-600">
+                        <li>Toque no menu <strong>⋮</strong> (três pontinhos) no canto superior direito do navegador.</li>
+                        <li>Selecione <strong>"Instalar aplicativo"</strong> ou <strong>"Adicionar à tela inicial"</strong>.</li>
+                        <li>Confirme em <strong>Instalar</strong> para criar o ícone no celular.</li>
+                    </ol>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+                    <p class="font-extrabold text-slate-900 flex items-center gap-1.5 mb-1.5">
+                        <i class="fa-brands fa-apple text-slate-800 text-sm"></i> iPhone / iPad (Safari)
+                    </p>
+                    <ol class="list-decimal list-inside space-y-1 text-slate-600">
+                        <li>Toque no ícone de <strong>Compartilhar</strong> <i class="fa-solid fa-arrow-up-from-bracket text-blue-600"></i> na barra inferior do Safari.</li>
+                        <li>Role para baixo e toque em <strong>"Adicionar à Tela de Início"</strong>.</li>
+                        <li>Toque em <strong>Adicionar</strong> no canto superior direito.</li>
+                    </ol>
+                </div>
+            </div>
+
+            <button type="button" onclick="closeInstallGuideModal()" class="w-full py-3 rounded-2xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow cursor-pointer">
+                Entendi
+            </button>
+        </div>
     </div>
 
     <script>
         // ==========================================
-        // ESTADO GLOBAL E PERSISTÊNCIA (LOCALSTORAGE)
+        // CONFIGURAÇÃO PWA (INSTALAÇÃO NO CELULAR)
+        // ==========================================
+        let deferredInstallPrompt = null;
+
+        function setupMobilePWA() {
+            // Gera ícone PNG de alta resolução via Canvas para tela inicial do celular
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+                const grad = ctx.createLinearGradient(0, 0, 512, 512);
+                grad.addColorStop(0, '#059669');
+                grad.addColorStop(1, '#0f172a');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 512, 512);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 170px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('CF', 256, 220);
+
+                ctx.fillStyle = '#a7f3d0';
+                ctx.font = 'bold 46px Inter, sans-serif';
+                ctx.fillText('CONDOFIX', 256, 355);
+
+                const iconDataUrl = canvas.toDataURL('image/png');
+                const appleIcon = document.getElementById('appleTouchIconLink');
+                if (appleIcon) appleIcon.href = iconDataUrl;
+
+                const manifest = {
+                    name: 'CondoFix • Pinheiros do Sul II & Leandro Serviços',
+                    short_name: 'CondoFix',
+                    description: 'Gerenciamento de manutenção condominial entre Pinheiros do Sul II Residence e Leandro Serviços',
+                    start_url: window.location.href,
+                    display: 'standalone',
+                    orientation: 'portrait',
+                    background_color: '#f1f5f9',
+                    theme_color: '#020617',
+                    icons: [
+                        { src: iconDataUrl, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+                        { src: iconDataUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                    ]
+                };
+
+                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                const manifestLink = document.getElementById('pwaManifestLink');
+                if (manifestLink) manifestLink.href = URL.createObjectURL(manifestBlob);
+            }
+
+            // Captura evento nativo de instalação no Android/Chrome
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+                const btn = document.getElementById('btnInstallApp');
+                if (btn) btn.classList.remove('hidden');
+            });
+
+            window.addEventListener('appinstalled', () => {
+                deferredInstallPrompt = null;
+                const btn = document.getElementById('btnInstallApp');
+                if (btn) btn.classList.add('hidden');
+                showToast('Aplicativo instalado na tela inicial do celular!');
+            });
+
+            // Oculta botão se já estiver rodando como App instalado (standalone)
+            if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+                const btn = document.getElementById('btnInstallApp');
+                if (btn) btn.classList.add('hidden');
+            }
+
+            // Registra Service Worker leve para cache offline no celular
+            if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+                const swCode = `
+                    const CACHE_NAME = 'condofix-mobile-v1';
+                    self.addEventListener('install', (event) => {
+                        self.skipWaiting();
+                    });
+                    self.addEventListener('activate', (event) => {
+                        event.waitUntil(self.clients.claim());
+                    });
+                    self.addEventListener('fetch', (event) => {
+                        if (event.request.method !== 'GET') return;
+                        event.respondWith(
+                            fetch(event.request)
+                                .then((res) => {
+                                    const copy = res.clone();
+                                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+                                    return res;
+                                })
+                                .catch(() => caches.match(event.request))
+                        );
+                    });
+                `;
+                try {
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+                } catch (e) {}
+            }
+        }
+
+        async function triggerInstallApp() {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                const { outcome } = await deferredInstallPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    deferredInstallPrompt = null;
+                }
+            } else {
+                document.getElementById('installGuideModal').classList.remove('hidden');
+            }
+        }
+
+        function closeInstallGuideModal() {
+            document.getElementById('installGuideModal').classList.add('hidden');
+        }
+
+        // ==========================================
+        // ESTADO GLOBAL ZERADO (INÍCIO DO ZERO)
         // ==========================================
         const STORAGE_KEYS = {
-            CLIENT_USERS: 'condofix_client_users_v1',
-            COMPANY_USERS: 'condofix_company_users_v1',
-            TICKETS: 'condofix_tickets_v1',
-            COUNTER: 'condofix_counter_v1',
-            LOGGED_CLIENT: 'condofix_logged_client_v1',
-            LOGGED_TECH: 'condofix_logged_tech_v1'
+            CLIENT_USERS: 'condofix_mobile_zero_client_users_v1',
+            COMPANY_USERS: 'condofix_mobile_zero_company_users_v1',
+            TICKETS: 'condofix_mobile_zero_tickets_v1',
+            COUNTER: 'condofix_mobile_zero_counter_v1',
+            LOGGED_CLIENT: 'condofix_mobile_zero_logged_client_v1',
+            LOGGED_TECH: 'condofix_mobile_zero_logged_tech_v1'
         };
-
-        const DEFAULT_CLIENT_USERS = [
-            { username: 'sindico', password: '1234', fullName: 'Carlos Eduardo', role: 'Síndico(a)' }
-        ];
-
-        const DEFAULT_COMPANY_USERS = [
-            { username: 'leandro', password: '4321', fullName: 'Leandro', role: 'Proprietário / Técnico Líder' }
-        ];
-
-        const DEFAULT_TICKETS = [
-            {
-                id: 'OS-101',
-                condo: 'Pinheiros do Sul II Residence',
-                requester: 'Carlos Eduardo • Síndico(a)',
-                location: 'Portão Principal Garagem',
-                category: 'Motores',
-                priority: 'Alta',
-                description: 'Motor deslizante da entrada principal apresentando lentidão e ruído no fim de curso.',
-                observation: 'Controle reserva da central está com o porteiro do turno diurno.',
-                status: 'Aberto',
-                createdAt: 'Hoje, 08:40',
-                receivedAt: null,
-                completedAt: null,
-                techName: '',
-                techNote: '',
-                techObservation: ''
-            },
-            {
-                id: 'OS-100',
-                condo: 'Pinheiros do Sul II Residence',
-                requester: 'Carlos Eduardo • Síndico(a)',
-                location: 'Hall Social - Bloco A',
-                category: 'Interfones',
-                priority: 'Normal',
-                description: 'Interfone do apartamento 302 sem áudio na chamada externa.',
-                observation: 'Morador disponível após às 14h.',
-                status: 'Concluído',
-                createdAt: 'Ontem, 15:10',
-                receivedAt: 'Ontem, 15:25',
-                completedAt: 'Ontem, 17:05',
-                techName: 'Leandro (Proprietário / Técnico Líder)',
-                techNote: 'Realizado reaperto nos bornes do bloco DG e troca do monofone.',
-                techObservation: 'Sistema testado e funcionando perfeitamente.'
-            }
-        ];
 
         function loadFromStorage(key, fallback) {
             try {
@@ -741,10 +834,11 @@
             }
         }
 
-        let clientUsers = loadFromStorage(STORAGE_KEYS.CLIENT_USERS, DEFAULT_CLIENT_USERS);
-        let companyUsers = loadFromStorage(STORAGE_KEYS.COMPANY_USERS, DEFAULT_COMPANY_USERS);
-        let tickets = loadFromStorage(STORAGE_KEYS.TICKETS, DEFAULT_TICKETS);
-        let ticketCounter = loadFromStorage(STORAGE_KEYS.COUNTER, 102);
+        // Inicia totalmente vazio (0 usuários, 0 chamados, contador em 1)
+        let clientUsers = loadFromStorage(STORAGE_KEYS.CLIENT_USERS, []);
+        let companyUsers = loadFromStorage(STORAGE_KEYS.COMPANY_USERS, []);
+        let tickets = loadFromStorage(STORAGE_KEYS.TICKETS, []);
+        let ticketCounter = loadFromStorage(STORAGE_KEYS.COUNTER, 1);
         let loggedRequester = loadFromStorage(STORAGE_KEYS.LOGGED_CLIENT, null);
         let loggedTech = loadFromStorage(STORAGE_KEYS.LOGGED_TECH, null);
 
@@ -753,6 +847,62 @@
         let soundEnabled = true;
         let finishingTicketId = null;
         let pushTimeout = null;
+        let highlightedTicketId = null;
+
+        // Canal de sincronização instantânea entre abas/janelas abertas
+        const syncChannel = (typeof BroadcastChannel !== 'undefined')
+            ? new BroadcastChannel('condofix_realtime_sync_v1')
+            : null;
+
+        function broadcastSync(eventType, payload = {}) {
+            if (syncChannel) {
+                try {
+                    syncChannel.postMessage({ type: eventType, payload, timestamp: Date.now() });
+                } catch (e) {}
+            }
+        }
+
+        function reloadStateFromStorage(notifyNewTicket = null) {
+            clientUsers = loadFromStorage(STORAGE_KEYS.CLIENT_USERS, []);
+            companyUsers = loadFromStorage(STORAGE_KEYS.COMPANY_USERS, []);
+            tickets = loadFromStorage(STORAGE_KEYS.TICKETS, []);
+            ticketCounter = loadFromStorage(STORAGE_KEYS.COUNTER, 1);
+
+            renderAll();
+            if (notifyNewTicket) {
+                triggerPushNotification(notifyNewTicket);
+            }
+        }
+
+        if (syncChannel) {
+            syncChannel.onmessage = function (ev) {
+                const msg = ev.data || {};
+                if (msg.type === 'NEW_TICKET' && msg.payload?.ticket) {
+                    reloadStateFromStorage(msg.payload.ticket);
+                    showToast(`Novo chamado ${msg.payload.ticket.id} recebido do condomínio!`);
+                } else if (msg.type === 'STATUS_UPDATED') {
+                    reloadStateFromStorage();
+                    if (msg.payload?.message) {
+                        showToast(msg.payload.message);
+                    }
+                } else if (msg.type === 'RESET_ALL') {
+                    reloadStateFromStorage();
+                }
+            };
+        }
+
+        // Fallback via evento nativo 'storage' entre abas do navegador
+        window.addEventListener('storage', function (e) {
+            if (e.key === STORAGE_KEYS.TICKETS) {
+                const prevIds = new Set(tickets.map(t => t.id));
+                reloadStateFromStorage();
+                const newlyArrived = tickets.find(t => !prevIds.has(t.id));
+                if (newlyArrived) {
+                    triggerPushNotification(newlyArrived);
+                    showToast(`Novo chamado ${newlyArrived.id} chegou na Leandro Serviços!`);
+                }
+            }
+        });
 
         function saveState() {
             try {
@@ -763,18 +913,53 @@
                 localStorage.setItem(STORAGE_KEYS.LOGGED_CLIENT, JSON.stringify(loggedRequester));
                 localStorage.setItem(STORAGE_KEYS.LOGGED_TECH, JSON.stringify(loggedTech));
             } catch (e) {
-                console.warn('Não foi possível salvar no localStorage:', e);
+                console.warn('Erro ao salvar dados localmente:', e);
             }
         }
 
         // ==========================================
-        // UTILITÁRIOS DE DATA E SEGURANÇA HTML
+        // ZERAR DADOS (RESET COMPLETO)
+        // ==========================================
+        function openResetModal() {
+            document.getElementById('resetModal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('resetModal').classList.add('hidden');
+        }
+
+        function confirmResetAllData() {
+            clientUsers = [];
+            companyUsers = [];
+            tickets = [];
+            ticketCounter = 1;
+            loggedRequester = null;
+            loggedTech = null;
+            highlightedTicketId = null;
+            saveState();
+            broadcastSync('RESET_ALL');
+
+            closeResetModal();
+            syncClientAuthUI();
+            syncCompanyAuthUI();
+            updateCounters();
+            showToast('Todos os dados foram zerados com sucesso!');
+        }
+
+        // ==========================================
+        // UTILITÁRIOS
         // ==========================================
         function formatNowTime() {
             const now = new Date();
+            const dd = String(now.getDate()).padStart(2, '0');
+            const mo = String(now.getMonth() + 1).padStart(2, '0');
             const hh = String(now.getHours()).padStart(2, '0');
             const mm = String(now.getMinutes()).padStart(2, '0');
-            return `Hoje, ${hh}:${mm}`;
+            return `${dd}/${mo} às ${hh}:${mm}`;
+        }
+
+        function formatOrderCode(num) {
+            return `OS-${String(num).padStart(3, '0')}`;
         }
 
         function escapeHTML(str) {
@@ -785,6 +970,27 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
+        }
+
+        function formatCurrencyInput(input) {
+            let digits = input.value.replace(/\D/g, '');
+            if (!digits) {
+                input.value = '';
+                return;
+            }
+            const value = (parseInt(digits, 10) / 100).toFixed(2);
+            input.value = value.replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        }
+
+        function parseCurrencyValue(str) {
+            if (!str) return 0;
+            const normalized = String(str).replace(/\./g, '').replace(',', '.').replace(/[^\d.]/g, '');
+            const num = parseFloat(normalized);
+            return isNaN(num) ? 0 : num;
+        }
+
+        function formatBRL(num) {
+            return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         }
 
         // ==========================================
@@ -799,16 +1005,16 @@
             document.getElementById('clientLoginError').classList.add('hidden');
             document.getElementById('clientRegisterError').classList.add('hidden');
 
-            if (tab === 'login') {
+            if (tab === 'register') {
+                registerForm.classList.remove('hidden');
+                loginForm.classList.add('hidden');
+                tabRegister.className = 'py-2.5 text-xs font-bold rounded-xl bg-white text-emerald-700 shadow-xs transition cursor-pointer';
+                tabLogin.className = 'py-2.5 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition cursor-pointer';
+            } else {
                 loginForm.classList.remove('hidden');
                 registerForm.classList.add('hidden');
-                tabLogin.className = 'py-2 text-xs font-bold rounded-lg bg-white text-emerald-700 shadow-sm transition cursor-pointer';
-                tabRegister.className = 'py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-800 transition cursor-pointer';
-            } else {
-                loginForm.classList.add('hidden');
-                registerForm.classList.remove('hidden');
-                tabRegister.className = 'py-2 text-xs font-bold rounded-lg bg-white text-emerald-700 shadow-sm transition cursor-pointer';
-                tabLogin.className = 'py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-800 transition cursor-pointer';
+                tabLogin.className = 'py-2.5 text-xs font-bold rounded-xl bg-white text-emerald-700 shadow-xs transition cursor-pointer';
+                tabRegister.className = 'py-2.5 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition cursor-pointer';
             }
         }
 
@@ -826,9 +1032,8 @@
                 return;
             }
 
-            const exists = clientUsers.some(u => u.username.toLowerCase() === username);
-            if (exists) {
-                errBox.textContent = 'Este nome de usuário já está cadastrado. Escolha outro.';
+            if (clientUsers.some(u => u.username.toLowerCase() === username)) {
+                errBox.textContent = 'Este usuário já existe. Escolha outro.';
                 errBox.classList.remove('hidden');
                 return;
             }
@@ -852,7 +1057,7 @@
 
             const found = clientUsers.find(u => u.username.toLowerCase() === username && u.password === password);
             if (!found) {
-                errBox.textContent = 'Usuário ou senha incorretos. Verifique ou crie uma conta na aba "Criar Usuário".';
+                errBox.textContent = 'Usuário ou senha não encontrados. Crie uma conta na aba "Criar Usuário".';
                 errBox.classList.remove('hidden');
                 return;
             }
@@ -863,36 +1068,32 @@
             event.target.reset();
             errBox.classList.add('hidden');
             syncClientAuthUI();
-            showToast(`Acesso liberado para ${found.fullName} (${found.role}).`);
+            showToast(`Olá, ${found.fullName}!`);
         }
 
         function logoutRequester() {
             loggedRequester = null;
             saveState();
             syncClientAuthUI();
-            showToast('Sessão do condomínio encerrada.');
+            showToast('Você saiu da área do condomínio.');
         }
 
         function syncClientAuthUI() {
             const authBox = document.getElementById('requesterAuthBox');
-            const newTicketBox = document.getElementById('newTicketBox');
-            const historyBox = document.getElementById('clientHistoryBox');
+            const authArea = document.getElementById('clientAuthenticatedArea');
             const sessionBar = document.getElementById('clientSessionBar');
 
             if (loggedRequester) {
                 authBox.classList.add('hidden');
-                newTicketBox.classList.remove('hidden');
-                historyBox.classList.remove('hidden');
+                authArea.classList.remove('hidden');
                 sessionBar.classList.remove('hidden');
 
                 document.getElementById('loggedUserNameDisplay').textContent = loggedRequester.fullName;
                 document.getElementById('loggedUserRoleDisplay').textContent = loggedRequester.role;
-                document.getElementById('ticketRequester').value = `${loggedRequester.fullName} • ${loggedRequester.role}`;
                 renderClientTickets();
             } else {
                 authBox.classList.remove('hidden');
-                newTicketBox.classList.add('hidden');
-                historyBox.classList.add('hidden');
+                authArea.classList.add('hidden');
                 sessionBar.classList.add('hidden');
             }
         }
@@ -909,16 +1110,16 @@
             document.getElementById('companyLoginError').classList.add('hidden');
             document.getElementById('companyRegisterError').classList.add('hidden');
 
-            if (tab === 'login') {
+            if (tab === 'register') {
+                registerForm.classList.remove('hidden');
+                loginForm.classList.add('hidden');
+                tabRegister.className = 'py-2.5 text-xs font-bold rounded-xl bg-white text-blue-700 shadow-xs transition cursor-pointer';
+                tabLogin.className = 'py-2.5 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition cursor-pointer';
+            } else {
                 loginForm.classList.remove('hidden');
                 registerForm.classList.add('hidden');
-                tabLogin.className = 'py-2 text-xs font-bold rounded-lg bg-white text-blue-700 shadow-sm transition cursor-pointer';
-                tabRegister.className = 'py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-800 transition cursor-pointer';
-            } else {
-                loginForm.classList.add('hidden');
-                registerForm.classList.remove('hidden');
-                tabRegister.className = 'py-2 text-xs font-bold rounded-lg bg-white text-blue-700 shadow-sm transition cursor-pointer';
-                tabLogin.className = 'py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-800 transition cursor-pointer';
+                tabLogin.className = 'py-2.5 text-xs font-bold rounded-xl bg-white text-blue-700 shadow-xs transition cursor-pointer';
+                tabRegister.className = 'py-2.5 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition cursor-pointer';
             }
         }
 
@@ -936,9 +1137,8 @@
                 return;
             }
 
-            const exists = companyUsers.some(u => u.username.toLowerCase() === username);
-            if (exists) {
-                errBox.textContent = 'Este usuário técnico já existe. Escolha outro.';
+            if (companyUsers.some(u => u.username.toLowerCase() === username)) {
+                errBox.textContent = 'Este usuário já está em uso. Escolha outro.';
                 errBox.classList.remove('hidden');
                 return;
             }
@@ -951,7 +1151,7 @@
             event.target.reset();
             errBox.classList.add('hidden');
             syncCompanyAuthUI();
-            showToast(`Técnico cadastrado! Bem-vindo, ${newTech.fullName}.`);
+            showToast(`Técnico ${newTech.fullName} cadastrado!`);
         }
 
         function handleCompanyLogin(event) {
@@ -962,7 +1162,7 @@
 
             const found = companyUsers.find(u => u.username.toLowerCase() === username && u.password === password);
             if (!found) {
-                errBox.textContent = 'Usuário ou senha inválidos. Tente novamente ou cadastre um novo técnico.';
+                errBox.textContent = 'Usuário ou senha não encontrados. Crie uma conta na aba "Criar Usuário".';
                 errBox.classList.remove('hidden');
                 return;
             }
@@ -973,98 +1173,72 @@
             event.target.reset();
             errBox.classList.add('hidden');
             syncCompanyAuthUI();
-            showToast(`Bem-vindo à área técnica, ${found.fullName}!`);
+            showToast(`Bem-vindo, ${found.fullName}!`);
         }
 
         function logoutCompanyTech() {
             loggedTech = null;
             saveState();
             syncCompanyAuthUI();
-            showToast('Sessão da Leandro Serviços encerrada.');
+            showToast('Você saiu da área técnica.');
         }
 
         function syncCompanyAuthUI() {
             const authBox = document.getElementById('companyAuthBox');
             const authArea = document.getElementById('companyAuthenticatedArea');
             const sessionBar = document.getElementById('companySessionBar');
-            const headerActions = document.getElementById('companyHeaderActions');
 
             if (loggedTech) {
                 authBox.classList.add('hidden');
                 authArea.classList.remove('hidden');
                 sessionBar.classList.remove('hidden');
-                headerActions.classList.remove('hidden');
 
-                document.getElementById('loggedTechNameDisplay').textContent = `${loggedTech.fullName} (${loggedTech.role})`;
+                document.getElementById('loggedTechNameDisplay').textContent = loggedTech.fullName;
+                document.getElementById('loggedTechRoleDisplay').textContent = loggedTech.role;
                 document.getElementById('techNameInput').value = `${loggedTech.fullName} (${loggedTech.role})`;
                 renderCompanyTickets();
             } else {
                 authBox.classList.remove('hidden');
                 authArea.classList.add('hidden');
                 sessionBar.classList.add('hidden');
-                headerActions.classList.add('hidden');
             }
         }
 
         // ==========================================
-        // NAVEGAÇÃO ENTRE MODOS DE VISUALIZAÇÃO
+        // NAVEGAÇÃO MOBILE (BOTTOM TAB BAR)
         // ==========================================
         function switchView(view) {
             currentView = view;
             const clientPanel = document.getElementById('clientPanel');
             const companyPanel = document.getElementById('companyPanel');
-            const grid = document.getElementById('workspaceGrid');
-
-            const btnClient = document.getElementById('btnViewClient');
-            const btnCompany = document.getElementById('btnViewCompany');
-            const btnSplit = document.getElementById('btnViewSplit');
-
-            const inactiveClass = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 text-slate-300 hover:text-white cursor-pointer';
-            const activeClientClass = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 bg-emerald-600 text-white shadow cursor-pointer';
-            const activeCompanyClass = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 bg-blue-600 text-white shadow cursor-pointer';
-            const activeSplitClass = 'hidden lg:flex px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition items-center gap-1.5 bg-indigo-600 text-white shadow cursor-pointer';
-
-            btnClient.className = inactiveClass;
-            btnCompany.className = inactiveClass + ' relative';
-            btnSplit.className = 'hidden lg:flex ' + inactiveClass;
-
-            clientPanel.classList.remove('lg:col-span-6');
-            companyPanel.classList.remove('lg:col-span-6');
+            const navClient = document.getElementById('navTabClient');
+            const navCompany = document.getElementById('navTabCompany');
 
             if (view === 'client') {
                 clientPanel.classList.remove('hidden');
                 companyPanel.classList.add('hidden');
-                grid.className = 'grid grid-cols-1 max-w-3xl mx-auto gap-6 items-start';
-                btnClient.className = activeClientClass;
-            } else if (view === 'company') {
+                navClient.className = 'flex flex-col items-center justify-center py-2 px-3 rounded-2xl bg-emerald-50 text-emerald-700 font-bold transition cursor-pointer';
+                navCompany.className = 'flex flex-col items-center justify-center py-2 px-3 rounded-2xl text-slate-500 hover:bg-slate-50 font-semibold transition relative cursor-pointer';
+            } else {
                 clientPanel.classList.add('hidden');
                 companyPanel.classList.remove('hidden');
-                grid.className = 'grid grid-cols-1 max-w-3xl mx-auto gap-6 items-start';
-                btnCompany.className = activeCompanyClass + ' relative';
-            } else if (view === 'split') {
-                clientPanel.classList.remove('hidden');
-                companyPanel.classList.remove('hidden');
-                grid.className = 'grid grid-cols-1 lg:grid-cols-12 gap-6 items-start';
-                clientPanel.classList.add('lg:col-span-6');
-                companyPanel.classList.add('lg:col-span-6');
-                btnSplit.className = activeSplitClass;
+                navCompany.className = 'flex flex-col items-center justify-center py-2 px-3 rounded-2xl bg-blue-50 text-blue-700 font-bold transition relative cursor-pointer';
+                navClient.className = 'flex flex-col items-center justify-center py-2 px-3 rounded-2xl text-slate-500 hover:bg-slate-50 font-semibold transition cursor-pointer';
             }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         // ==========================================
-        // SOM E NOTIFICAÇÃO PUSH
+        // SOM E NOTIFICAÇÃO PUSH MOBILE
         // ==========================================
         function toggleSound() {
             soundEnabled = !soundEnabled;
             const icon = document.getElementById('soundIcon');
-            const label = document.querySelector('#btnToggleSound span');
             if (soundEnabled) {
-                icon.className = 'fa-solid fa-volume-high text-emerald-400';
-                if (label) label.textContent = 'Som Ativo';
-                showToast('Alerta sonoro ativado para novos chamados.');
+                icon.className = 'fa-solid fa-volume-high text-emerald-400 text-sm';
+                showToast('Alerta sonoro ativado.');
             } else {
-                icon.className = 'fa-solid fa-volume-xmark text-slate-400';
-                if (label) label.textContent = 'Mudo';
+                icon.className = 'fa-solid fa-volume-xmark text-slate-400 text-sm';
                 showToast('Alerta sonoro silenciado.');
             }
         }
@@ -1080,14 +1254,15 @@
                 synth.triggerAttackRelease('G#5', '16n', now + 0.12);
                 synth.triggerAttackRelease('B5', '8n', now + 0.24);
             } catch (e) {
-                console.warn('Áudio aguardando interação:', e);
+                console.warn('Áudio aguardando toque:', e);
             }
         }
 
         function triggerPushNotification(ticket) {
+            highlightedTicketId = ticket.id;
             const banner = document.getElementById('pushNotificationBanner');
-            document.getElementById('pushTitle').textContent = `Novo Chamado • ${ticket.id} (${ticket.priority})`;
-            document.getElementById('pushBody').textContent = `${ticket.category} — ${ticket.location}: ${ticket.description}`;
+            document.getElementById('pushTitle').textContent = `${ticket.id} • ${ticket.category} (${ticket.priority})`;
+            document.getElementById('pushBody').textContent = `${ticket.location} — ${ticket.description}`;
 
             banner.classList.remove('hidden');
             banner.style.animation = 'none';
@@ -1099,7 +1274,13 @@
             if (pushTimeout) clearTimeout(pushTimeout);
             pushTimeout = setTimeout(() => {
                 banner.classList.add('hidden');
-            }, 4600);
+            }, 6000);
+        }
+
+        function handlePushClick() {
+            dismissPush();
+            switchView('company');
+            setCompanyFilter('all');
         }
 
         function dismissPush() {
@@ -1107,12 +1288,12 @@
         }
 
         // ==========================================
-        // CRIAÇÃO E GERENCIAMENTO DE CHAMADOS
+        // CRIAÇÃO E FLUXO DAS ORDENS DE SERVIÇO
         // ==========================================
         function createTicket(event) {
             event.preventDefault();
             if (!loggedRequester) {
-                showToast('Faça login na Área do Condomínio primeiro.');
+                showToast('Crie uma conta ou faça login primeiro.');
                 return;
             }
 
@@ -1125,7 +1306,7 @@
             if (!location || !description) return;
 
             const newTicket = {
-                id: `OS-${ticketCounter++}`,
+                id: formatOrderCode(ticketCounter++),
                 condo: 'Pinheiros do Sul II Residence',
                 requester: `${loggedRequester.fullName} • ${loggedRequester.role}`,
                 location,
@@ -1139,11 +1320,14 @@
                 completedAt: null,
                 techName: '',
                 techNote: '',
-                techObservation: ''
+                techObservation: '',
+                serviceValue: 0
             };
 
             tickets.unshift(newTicket);
+            highlightedTicketId = newTicket.id;
             saveState();
+            broadcastSync('NEW_TICKET', { ticket: newTicket });
 
             document.getElementById('ticketLocation').value = '';
             document.getElementById('ticketDescription').value = '';
@@ -1151,12 +1335,12 @@
 
             renderAll();
             triggerPushNotification(newTicket);
-            showToast(`Chamado ${newTicket.id} enviado para Leandro Serviços!`);
+            showToast(`Chamado ${newTicket.id} sincronizado com Leandro Serviços!`);
         }
 
         function acceptTicket(id) {
             if (!loggedTech) {
-                showToast('Faça login na Área de Leandro Serviços para aceitar o chamado.');
+                showToast('Faça login na área da Leandro Serviços.');
                 return;
             }
             const ticket = tickets.find(t => t.id === id);
@@ -1164,19 +1348,23 @@
 
             const nowStr = formatNowTime();
             const techLabel = `${loggedTech.fullName} (${loggedTech.role})`;
-            ticket.status = 'Em Atendimento';
+            ticket.status = 'Em Andamento';
             ticket.receivedAt = nowStr;
             ticket.techName = techLabel;
-            ticket.techNote = `Recebido por ${techLabel} às ${nowStr}. Equipe técnica em atendimento.`;
+            ticket.techNote = `Chamado recebido e colocado em andamento por ${techLabel} em ${nowStr}.`;
 
             saveState();
+            broadcastSync('STATUS_UPDATED', {
+                ticketId: ticket.id,
+                message: `${ticket.id} está EM ANDAMENTO pela Leandro Serviços!`
+            });
             renderAll();
-            showToast(`Recebimento da ${ticket.id} confirmado (${nowStr})!`);
+            showToast(`${ticket.id} marcado como Em Andamento!`);
         }
 
         function openFinishModal(id) {
             if (!loggedTech) {
-                showToast('Faça login na Área de Leandro Serviços para concluir o chamado.');
+                showToast('Faça login na área da Leandro Serviços.');
                 return;
             }
             const ticket = tickets.find(t => t.id === id);
@@ -1189,6 +1377,9 @@
             `;
             document.getElementById('techNameInput').value = `${loggedTech.fullName} (${loggedTech.role})`;
             document.getElementById('techNoteInput').value = '';
+            document.getElementById('techServiceValueInput').value = ticket.serviceValue > 0
+                ? ticket.serviceValue.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+                : '';
             document.getElementById('techObservationInput').value = '';
             document.getElementById('finishModal').classList.remove('hidden');
         }
@@ -1204,10 +1395,11 @@
 
             const techName = document.getElementById('techNameInput').value.trim() || 'Leandro Serviços';
             const techNote = document.getElementById('techNoteInput').value.trim();
+            const serviceValue = parseCurrencyValue(document.getElementById('techServiceValueInput').value);
             const techObs = document.getElementById('techObservationInput').value.trim();
 
             if (!techNote) {
-                showToast('Informe o laudo ou serviço executado antes de finalizar.');
+                showToast('Preencha o laudo do serviço realizado.');
                 return;
             }
 
@@ -1219,116 +1411,127 @@
             ticket.completedAt = nowStr;
             ticket.techName = techName;
             ticket.techNote = techNote;
+            ticket.serviceValue = serviceValue;
             ticket.techObservation = techObs;
 
             saveState();
+            broadcastSync('STATUS_UPDATED', {
+                ticketId: ticket.id,
+                message: `${ticket.id} foi CONCLUÍDO pela Leandro Serviços!`
+            });
             closeFinishModal();
             renderAll();
-            showToast(`Ordem ${ticket.id} concluída às ${nowStr}!`);
+            showToast(`Ordem ${ticket.id} concluída e sincronizada!`);
         }
 
         function setCompanyFilter(filter) {
             companyFilter = filter;
-            ['all', 'Aberto', 'Em Atendimento', 'Concluído'].forEach(f => {
+            ['all', 'Aberto', 'Em Andamento', 'Concluído'].forEach(f => {
                 const btn = document.getElementById(`filter-${f}`);
                 if (!btn) return;
                 if (f === filter) {
-                    btn.className = 'px-3 py-1.5 rounded-full text-xs font-semibold bg-blue-600 text-white transition whitespace-nowrap cursor-pointer';
+                    btn.className = 'px-3.5 py-2 rounded-2xl text-xs font-bold bg-blue-600 text-white shadow-xs whitespace-nowrap transition cursor-pointer';
                 } else {
-                    btn.className = 'px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer';
+                    btn.className = 'px-3.5 py-2 rounded-2xl text-xs font-bold bg-white text-slate-600 border border-slate-200 whitespace-nowrap transition cursor-pointer';
                 }
             });
             renderCompanyTickets();
         }
 
         // ==========================================
-        // RENDERIZAÇÃO DAS LISTAS
+        // RENDERIZAÇÃO MOBILE DOS CARTÕES
         // ==========================================
         function getPriorityBadge(priority) {
             if (priority === 'Urgente') {
-                return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200">🔴 Urgente</span>';
+                return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">🔴 Urgente</span>';
             }
             if (priority === 'Alta') {
-                return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">🟡 Alta</span>';
+                return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">🟡 Alta</span>';
             }
-            return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200">🟢 Normal</span>';
+            return '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">🟢 Normal</span>';
         }
 
         function getStatusBadge(status) {
             if (status === 'Aberto') {
-                return '<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 border border-amber-300"><i class="fa-solid fa-clock mr-1"></i>Aguardando Recebimento</span>';
+                return '<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800"><i class="fa-solid fa-clock mr-1"></i>Aguardando Técnico</span>';
             }
-            if (status === 'Em Atendimento') {
-                return '<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-700 border border-sky-300"><i class="fa-solid fa-wrench mr-1"></i>Recebido / Em Execução</span>';
+            if (status === 'Em Andamento') {
+                return '<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Em Andamento</span>';
             }
-            return '<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 border border-emerald-300"><i class="fa-solid fa-check-double mr-1"></i>Concluído</span>';
+            return '<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800"><i class="fa-solid fa-check-double mr-1"></i>Concluído</span>';
         }
 
         function renderClientTickets() {
             const container = document.getElementById('clientTicketList');
+            const countLabel = document.getElementById('clientCountLabel');
+            if (countLabel) countLabel.textContent = tickets.length;
             if (!container) return;
 
             if (tickets.length === 0) {
-                container.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">Nenhum chamado registrado ainda.</div>`;
+                container.innerHTML = `
+                    <div class="bg-white rounded-3xl p-8 text-center border border-dashed border-slate-300">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-2.5 text-lg">
+                            <i class="fa-solid fa-folder-open"></i>
+                        </div>
+                        <p class="text-xs font-bold text-slate-700">Nenhuma ordem de serviço criada</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Preencha o formulário acima para abrir a primeira OS do zero.</p>
+                    </div>
+                `;
                 return;
             }
 
             container.innerHTML = tickets.map(t => `
-                <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-xs hover:border-emerald-300 transition">
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                        <div class="flex items-center gap-2">
-                            <span class="font-extrabold text-xs text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg">${escapeHTML(t.id)}</span>
+                <div class="bg-white rounded-3xl p-4 border border-slate-200/90 shadow-xs">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-1.5">
+                            <span class="font-extrabold text-xs text-slate-800 bg-slate-100 px-2.5 py-1 rounded-xl">${escapeHTML(t.id)}</span>
                             <span class="text-xs font-bold text-emerald-700">${escapeHTML(t.category)}</span>
-                            ${getPriorityBadge(t.priority)}
                         </div>
                         ${getStatusBadge(t.status)}
                     </div>
 
-                    <p class="text-xs font-semibold text-slate-700 mb-1"><i class="fa-solid fa-location-dot text-emerald-600 mr-1"></i>${escapeHTML(t.location)}</p>
-                    <p class="text-xs text-slate-600 leading-relaxed mb-2">${escapeHTML(t.description)}</p>
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <p class="text-xs font-bold text-slate-800"><i class="fa-solid fa-location-dot text-emerald-600 mr-1"></i>${escapeHTML(t.location)}</p>
+                        ${getPriorityBadge(t.priority)}
+                    </div>
+
+                    <p class="text-xs text-slate-600 leading-relaxed mb-2.5">${escapeHTML(t.description)}</p>
 
                     ${t.observation ? `
-                        <div class="text-[11px] text-amber-900 bg-amber-50/80 border border-amber-200/80 rounded-lg px-2.5 py-1.5 mb-2.5">
-                            <strong><i class="fa-solid fa-comment-dots mr-1 text-amber-600"></i>Obs. do Condomínio:</strong> ${escapeHTML(t.observation)}
+                        <div class="text-[11px] text-amber-900 bg-amber-50 border border-amber-200/80 rounded-2xl px-3 py-2 mb-2.5">
+                            <strong><i class="fa-solid fa-comment-dots mr-1 text-amber-600"></i>Obs.:</strong> ${escapeHTML(t.observation)}
                         </div>
                     ` : ''}
 
-                    <!-- Linha do Tempo de Status (Abertura, Recebimento pelo Técnico, Conclusão) -->
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 text-[11px] mb-2">
-                        <div class="flex items-center gap-1.5 text-slate-600">
-                            <i class="fa-solid fa-paper-plane text-emerald-600"></i>
-                            <div>
-                                <span class="block text-[10px] text-slate-400 uppercase font-semibold">Aberto</span>
-                                <strong class="text-slate-700">${escapeHTML(t.createdAt)}</strong>
-                            </div>
+                    <!-- Linha do Tempo -->
+                    <div class="grid grid-cols-3 gap-1.5 bg-slate-50 p-2.5 rounded-2xl border border-slate-200/70 text-[10px] mb-2">
+                        <div>
+                            <span class="block text-slate-400 uppercase font-bold">Aberto</span>
+                            <strong class="text-slate-700">${escapeHTML(t.createdAt)}</strong>
                         </div>
-                        <div class="flex items-center gap-1.5 ${t.receivedAt ? 'text-sky-700' : 'text-slate-400'}">
-                            <i class="fa-solid fa-user-check ${t.receivedAt ? 'text-sky-600' : 'text-slate-300'}"></i>
-                            <div>
-                                <span class="block text-[10px] uppercase font-semibold">Recebido Técnico</span>
-                                <strong>${t.receivedAt ? escapeHTML(t.receivedAt) : 'Aguardando...'}</strong>
-                            </div>
+                        <div>
+                            <span class="block text-slate-400 uppercase font-bold">Em Andamento</span>
+                            <strong class="${t.receivedAt ? 'text-sky-700' : 'text-slate-400'}">${t.receivedAt ? escapeHTML(t.receivedAt) : 'Aguardando'}</strong>
                         </div>
-                        <div class="flex items-center gap-1.5 ${t.completedAt ? 'text-emerald-700' : 'text-slate-400'}">
-                            <i class="fa-solid fa-circle-check ${t.completedAt ? 'text-emerald-600' : 'text-slate-300'}"></i>
-                            <div>
-                                <span class="block text-[10px] uppercase font-semibold">Concluído</span>
-                                <strong>${t.completedAt ? escapeHTML(t.completedAt) : 'Em aberto'}</strong>
-                            </div>
+                        <div>
+                            <span class="block text-slate-400 uppercase font-bold">Concluído</span>
+                            <strong class="${t.completedAt ? 'text-emerald-700' : 'text-slate-400'}">${t.completedAt ? escapeHTML(t.completedAt) : 'Em aberto'}</strong>
                         </div>
                     </div>
 
                     ${t.techNote ? `
-                        <div class="mt-2 bg-blue-50/70 border border-blue-200/80 rounded-lg p-2.5 text-[11px] text-slate-700">
-                            <p class="font-bold text-blue-900"><i class="fa-solid fa-screwdriver-wrench mr-1"></i>Retorno Leandro Serviços ${t.techName ? `(${escapeHTML(t.techName)})` : ''}:</p>
+                        <div class="bg-blue-50/80 border border-blue-200/80 rounded-2xl p-3 text-[11px] text-slate-700">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="font-bold text-blue-900"><i class="fa-solid fa-screwdriver-wrench mr-1"></i>Leandro Serviços:</p>
+                                ${t.serviceValue > 0 ? `<span class="font-extrabold text-emerald-700 bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded-lg">${formatBRL(t.serviceValue)}</span>` : ''}
+                            </div>
                             <p class="mt-0.5">${escapeHTML(t.techNote)}</p>
                             ${t.techObservation ? `<p class="mt-1 text-slate-600 italic"><strong>Obs. Técnica:</strong> ${escapeHTML(t.techObservation)}</p>` : ''}
                         </div>
                     ` : ''}
 
-                    <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
-                        <span>Solicitante: <strong class="text-slate-600">${escapeHTML(t.requester)}</strong></span>
-                        <span>ID: ${escapeHTML(t.id)}</span>
+                    <div class="mt-2.5 pt-2 border-t border-slate-100 text-[10px] text-slate-400 flex justify-between">
+                        <span>Por: <strong class="text-slate-600">${escapeHTML(t.requester)}</strong></span>
                     </div>
                 </div>
             `).join('');
@@ -1344,81 +1547,78 @@
 
             if (filtered.length === 0) {
                 container.innerHTML = `
-                    <div class="text-center py-12 px-4">
-                        <div class="w-12 h-12 rounded-2xl bg-slate-200/70 text-slate-400 flex items-center justify-center mx-auto mb-2 text-lg">
+                    <div class="bg-white rounded-3xl p-8 text-center border border-dashed border-slate-300">
+                        <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto mb-2.5 text-lg">
                             <i class="fa-solid fa-inbox"></i>
                         </div>
-                        <p class="text-xs font-semibold text-slate-500">Nenhum chamado nesta categoria</p>
+                        <p class="text-xs font-bold text-slate-700">Nenhuma ordem de serviço encontrada</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Quando o condomínio abrir um chamado, ele aparecerá aqui instantaneamente.</p>
                     </div>
                 `;
                 return;
             }
 
             container.innerHTML = filtered.map(t => `
-                <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs hover:border-blue-300 transition">
-                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                        <div class="flex items-center gap-2">
-                            <span class="font-extrabold text-xs bg-blue-950 text-white px-2.5 py-0.5 rounded-md">${escapeHTML(t.id)}</span>
+                <div class="bg-white rounded-3xl p-4 border ${t.id === highlightedTicketId && t.status === 'Aberto' ? 'border-blue-500 ring-2 ring-blue-500/20' : 'border-slate-200/90'} shadow-xs transition">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-1.5">
+                            <span class="font-extrabold text-xs bg-blue-950 text-white px-2.5 py-1 rounded-xl">${escapeHTML(t.id)}</span>
                             <span class="text-xs font-bold text-blue-800">${escapeHTML(t.category)}</span>
-                            ${getPriorityBadge(t.priority)}
                         </div>
                         ${getStatusBadge(t.status)}
                     </div>
 
-                    <p class="text-xs font-bold text-slate-800 mb-1"><i class="fa-solid fa-location-dot text-blue-600 mr-1"></i>${escapeHTML(t.location)}</p>
-                    <p class="text-xs text-slate-600 leading-relaxed mb-2">${escapeHTML(t.description)}</p>
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <p class="text-xs font-bold text-slate-800"><i class="fa-solid fa-location-dot text-blue-600 mr-1"></i>${escapeHTML(t.location)}</p>
+                        ${getPriorityBadge(t.priority)}
+                    </div>
+
+                    <p class="text-xs text-slate-600 leading-relaxed mb-2.5">${escapeHTML(t.description)}</p>
 
                     ${t.observation ? `
-                        <div class="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 mb-2.5">
-                            <strong><i class="fa-solid fa-comment-dots mr-1 text-amber-600"></i>Obs. do Condomínio:</strong> ${escapeHTML(t.observation)}
+                        <div class="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-2xl px-3 py-2 mb-2.5">
+                            <strong><i class="fa-solid fa-comment-dots mr-1 text-amber-600"></i>Obs. Cliente:</strong> ${escapeHTML(t.observation)}
                         </div>
                     ` : ''}
 
-                    <!-- Marcos de Horário -->
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-slate-50 rounded-xl p-2.5 border border-slate-200/80 text-[11px] mb-3">
-                        <div class="flex items-center gap-1.5 text-slate-600">
-                            <i class="fa-solid fa-paper-plane text-emerald-600"></i>
-                            <div>
-                                <span class="block text-[10px] text-slate-400 uppercase font-semibold">Aberto</span>
-                                <strong class="text-slate-700">${escapeHTML(t.createdAt)}</strong>
-                            </div>
+                    <!-- Linha do Tempo -->
+                    <div class="grid grid-cols-3 gap-1.5 bg-slate-50 rounded-2xl p-2.5 border border-slate-200/70 text-[10px] mb-3">
+                        <div>
+                            <span class="block text-slate-400 uppercase font-bold">Aberto</span>
+                            <strong class="text-slate-700">${escapeHTML(t.createdAt)}</strong>
                         </div>
-                        <div class="flex items-center gap-1.5 ${t.receivedAt ? 'text-sky-700' : 'text-slate-400'}">
-                            <i class="fa-solid fa-user-check ${t.receivedAt ? 'text-sky-600' : 'text-slate-300'}"></i>
-                            <div>
-                                <span class="block text-[10px] uppercase font-semibold">Recebido Técnico</span>
-                                <strong>${t.receivedAt ? escapeHTML(t.receivedAt) : 'Pendente'}</strong>
-                            </div>
+                        <div>
+                            <span class="block text-slate-400 uppercase font-bold">Em Andamento</span>
+                            <strong class="${t.receivedAt ? 'text-sky-700' : 'text-slate-400'}">${t.receivedAt ? escapeHTML(t.receivedAt) : 'Pendente'}</strong>
                         </div>
-                        <div class="flex items-center gap-1.5 ${t.completedAt ? 'text-emerald-700' : 'text-slate-400'}">
-                            <i class="fa-solid fa-circle-check ${t.completedAt ? 'text-emerald-600' : 'text-slate-300'}"></i>
-                            <div>
-                                <span class="block text-[10px] uppercase font-semibold">Concluído</span>
-                                <strong>${t.completedAt ? escapeHTML(t.completedAt) : 'Pendente'}</strong>
-                            </div>
+                        <div>
+                            <span class="block text-slate-400 uppercase font-bold">Concluído</span>
+                            <strong class="${t.completedAt ? 'text-emerald-700' : 'text-slate-400'}">${t.completedAt ? escapeHTML(t.completedAt) : 'Pendente'}</strong>
                         </div>
                     </div>
 
                     ${t.techNote ? `
-                        <div class="bg-blue-50/80 border border-blue-200 rounded-xl p-2.5 text-[11px] text-slate-700 mb-3">
-                            <p class="font-bold text-blue-900">Laudo / Registro:</p>
-                            <p>${escapeHTML(t.techNote)}</p>
+                        <div class="bg-blue-50/80 border border-blue-200 rounded-2xl p-3 text-[11px] text-slate-700 mb-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="font-bold text-blue-900">Registro Técnico:</p>
+                                ${t.serviceValue > 0 ? `<span class="font-extrabold text-emerald-700 bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded-lg">${formatBRL(t.serviceValue)}</span>` : ''}
+                            </div>
+                            <p class="mt-0.5">${escapeHTML(t.techNote)}</p>
                             ${t.techObservation ? `<p class="mt-0.5 italic text-slate-600">Obs. Técnica: ${escapeHTML(t.techObservation)}</p>` : ''}
                         </div>
                     ` : ''}
 
-                    <!-- Botões de Ação do Técnico -->
                     ${t.status === 'Aberto' ? `
-                        <button type="button" onclick="acceptTicket('${t.id}')" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-2.5 rounded-xl text-xs shadow-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
-                            <i class="fa-solid fa-hand-pointer"></i>
-                            <span>Confirmar Recebimento do Chamado</span>
+                        <button type="button" onclick="acceptTicket('${t.id}')" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold py-3 rounded-2xl text-xs shadow-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
+                            <i class="fa-solid fa-play"></i>
+                            <span>Informar Chamado em Andamento</span>
                         </button>
                     ` : ''}
 
-                    ${t.status === 'Em Atendimento' ? `
-                        <button type="button" onclick="openFinishModal('${t.id}')" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold py-2.5 rounded-xl text-xs shadow-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
+                    ${t.status === 'Em Andamento' ? `
+                        <button type="button" onclick="openFinishModal('${t.id}')" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold py-3 rounded-2xl text-xs shadow-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
                             <i class="fa-solid fa-circle-check"></i>
-                            <span>Registrar Laudo e Concluir OS</span>
+                            <span>Informar Conclusão e Laudo</span>
                         </button>
                     ` : ''}
                 </div>
@@ -1427,19 +1627,25 @@
 
         function updateCounters() {
             const countNew = tickets.filter(t => t.status === 'Aberto').length;
-            const countProgress = tickets.filter(t => t.status === 'Em Atendimento').length;
+            const countProgress = tickets.filter(t => t.status === 'Em Andamento').length;
             const countDone = tickets.filter(t => t.status === 'Concluído').length;
 
-            document.getElementById('statNew').textContent = countNew;
-            document.getElementById('statProgress').textContent = countProgress;
-            document.getElementById('statDone').textContent = countDone;
+            const statNew = document.getElementById('statNew');
+            const statProgress = document.getElementById('statProgress');
+            const statDone = document.getElementById('statDone');
 
-            const badgeTop = document.getElementById('badgePendingTop');
-            if (countNew > 0) {
-                badgeTop.textContent = countNew;
-                badgeTop.classList.remove('hidden');
-            } else {
-                badgeTop.classList.add('hidden');
+            if (statNew) statNew.textContent = countNew;
+            if (statProgress) statProgress.textContent = countProgress;
+            if (statDone) statDone.textContent = countDone;
+
+            const badgeBottom = document.getElementById('badgePendingBottom');
+            if (badgeBottom) {
+                if (countNew > 0) {
+                    badgeBottom.textContent = countNew;
+                    badgeBottom.classList.remove('hidden');
+                } else {
+                    badgeBottom.classList.add('hidden');
+                }
             }
         }
 
@@ -1450,16 +1656,15 @@
         }
 
         // ==========================================
-        // WHATSAPP & GERADOR DE RELATÓRIO EM PDF
+        // WHATSAPP E RELATÓRIO EM PDF
         // ==========================================
         function sendWhatsAppSummary() {
             const openCount = tickets.filter(t => t.status === 'Aberto').length;
-            const progCount = tickets.filter(t => t.status === 'Em Atendimento').length;
+            const progCount = tickets.filter(t => t.status === 'Em Andamento').length;
             const doneCount = tickets.filter(t => t.status === 'Concluído').length;
 
-            const text = `*Leandro Serviços — Resumo de OS*\nCliente: Pinheiros do Sul II Residence\n• Novos: ${openCount}\n• Em Execução: ${progCount}\n• Concluídos: ${doneCount}`;
-            const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
-            window.open(url, '_blank');
+            const text = `*Leandro Serviços — Resumo de OS*\nCliente: Pinheiros do Sul II Residence\n• Novos: ${openCount}\n• Em Andamento: ${progCount}\n• Concluídos: ${doneCount}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
         }
 
         function openReportModal() {
@@ -1475,39 +1680,44 @@
             const filter = document.getElementById('reportStatusFilter').value;
             const filtered = filter === 'all' ? tickets : tickets.filter(t => t.status === filter);
 
-            const now = new Date();
-            document.getElementById('reportGeneratedAt').textContent = now.toLocaleString('pt-BR');
+            document.getElementById('reportGeneratedAt').textContent = new Date().toLocaleString('pt-BR');
             document.getElementById('reportIssuerName').textContent = loggedRequester
                 ? `${loggedRequester.fullName} (${loggedRequester.role})`
                 : (loggedTech ? `${loggedTech.fullName} (Leandro Serviços)` : 'Administração');
-            document.getElementById('reportFilterLabel').textContent = filter === 'all' ? 'Todos os Chamados' : filter;
+            document.getElementById('reportFilterLabel').textContent = filter === 'all' ? 'Todos' : filter;
 
             document.getElementById('repTotal').textContent = filtered.length;
             document.getElementById('repOpen').textContent = filtered.filter(t => t.status === 'Aberto').length;
-            document.getElementById('repProgress').textContent = filtered.filter(t => t.status === 'Em Atendimento').length;
+            document.getElementById('repProgress').textContent = filtered.filter(t => t.status === 'Em Andamento').length;
             document.getElementById('repDone').textContent = filtered.filter(t => t.status === 'Concluído').length;
+
+            const totalFinancial = filtered.reduce((acc, item) => acc + (Number(item.serviceValue) || 0), 0);
+            document.getElementById('repTotalValue').textContent = formatBRL(totalFinancial);
 
             const container = document.getElementById('reportItemsContainer');
             if (filtered.length === 0) {
-                container.innerHTML = `<p class="text-xs text-slate-500 text-center py-6 border border-dashed border-slate-300 rounded-xl">Nenhum registro encontrado para o filtro selecionado.</p>`;
+                container.innerHTML = `<p class="text-xs text-slate-500 text-center py-6 border border-dashed border-slate-300 rounded-xl">Nenhuma ordem de serviço registrada ainda.</p>`;
                 return;
             }
 
             container.innerHTML = filtered.map(t => `
-                <div class="border border-slate-300 rounded-xl p-3.5 text-xs bg-white">
-                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-200">
+                <div class="border border-slate-300 rounded-xl p-3 text-xs bg-white">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 mb-1.5 border-b border-slate-200">
                         <div>
                             <strong class="text-slate-900">${escapeHTML(t.id)}</strong> — <span class="font-bold text-emerald-800">${escapeHTML(t.category)}</span>
                             <span class="text-slate-500 ml-1">(${escapeHTML(t.priority)})</span>
                         </div>
-                        <span class="font-bold uppercase text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300">${escapeHTML(t.status)}</span>
+                        <div class="flex items-center gap-1.5">
+                            ${t.serviceValue > 0 ? `<span class="font-extrabold text-[10px] px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-300">${formatBRL(t.serviceValue)}</span>` : ''}
+                            <span class="font-bold uppercase text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-300">${escapeHTML(t.status)}</span>
+                        </div>
                     </div>
                     <p class="mb-1"><strong>Local:</strong> ${escapeHTML(t.location)} • <strong>Solicitante:</strong> ${escapeHTML(t.requester)}</p>
-                    <p class="mb-1.5 text-slate-700"><strong>Problema Relatado:</strong> ${escapeHTML(t.description)}</p>
-                    ${t.observation ? `<p class="mb-1.5 text-slate-600"><strong>Observação do Condomínio:</strong> ${escapeHTML(t.observation)}</p>` : ''}
-                    <div class="grid grid-cols-3 gap-2 bg-slate-50 p-2 rounded border border-slate-200 text-[11px] mb-1.5">
+                    <p class="mb-1.5 text-slate-700"><strong>Descrição:</strong> ${escapeHTML(t.description)}</p>
+                    ${t.observation ? `<p class="mb-1.5 text-slate-600"><strong>Observação:</strong> ${escapeHTML(t.observation)}</p>` : ''}
+                    <div class="grid grid-cols-3 gap-2 bg-slate-50 p-2 rounded border border-slate-200 text-[10px] mb-1.5">
                         <div><strong>Abertura:</strong> ${escapeHTML(t.createdAt)}</div>
-                        <div><strong>Recebido Técnico:</strong> ${t.receivedAt ? escapeHTML(t.receivedAt) : '—'}</div>
+                        <div><strong>Em Andamento:</strong> ${t.receivedAt ? escapeHTML(t.receivedAt) : '—'}</div>
                         <div><strong>Conclusão:</strong> ${t.completedAt ? escapeHTML(t.completedAt) : '—'}</div>
                     </div>
                     ${t.techNote ? `<p class="text-slate-800 mt-1"><strong>Laudo Leandro Serviços:</strong> ${escapeHTML(t.techNote)}</p>` : ''}
@@ -1531,11 +1741,11 @@
             if (toastTimer) clearTimeout(toastTimer);
             toastTimer = setTimeout(() => {
                 toast.classList.add('hidden');
-            }, 3800);
+            }, 3500);
         }
 
-        // Inicializar estado das sessões e listas ao carregar
         window.onload = function () {
+            setupMobilePWA();
             syncClientAuthUI();
             syncCompanyAuthUI();
             updateCounters();
