@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CondoFix Connect | Pinheiros do Sul II & Leandro Serviços</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Tone.js para alerta sonoro de chegada de chamado no celular -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Animação suave para notificação push no celular */
+        @keyframes slideDownPush {
+            0% { transform: translateY(-120%); opacity: 0; }
+            15% { transform: translateY(0); opacity: 1; }
+            85% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-120%); opacity: 0; }
+        }
+        .animate-push {
+            animation: slideDownPush 4.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        /* Custom scrollbar elegante */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Estilos exclusivos para impressão / exportação em PDF */
+        @media print {
+            body * {
+                visibility: hidden !important;
+            }
+            #printableReportArea, #printableReportArea * {
+                visibility: visible !important;
+            }
+            #printableReportArea {
+                position: absolute !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 16px !important;
+                box-shadow: none !important;
+                border: none !important;
+                background: white !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Barra Superior de Navegação e Alternância de Ambiente -->
+    <header class="bg-slate-900 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Identidade do Sistema -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md">
+                    <i class="fa-solid fa-building-shield text-white text-lg"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="font-bold text-base sm:text-lg tracking-tight leading-none">CondoFix Connect</h1>
+                        <span class="text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-500/30">Tempo Real</span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-0.5">Pinheiros do Sul II Residence <i class="fa-solid fa-arrows-left-right mx-1 text-slate-500"></i> Leandro Serviços</p>
+                </div>
+            </div>
+
+            <!-- Seletor de Modo de Visualização -->
+            <div class="flex items-center gap-2 bg-slate-800 p-1 rounded-xl border border-slate-700">
+                <button id="btnViewClient" onclick="switchView('client')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 bg-emerald-600 text-white shadow">
+                    <i class="fa-solid fa-building"></i>
+                    <span>Área do Condomínio</span>
+                </button>
+                <button id="btnViewCompany" onclick="switchView('company')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5 text-slate-300 hover:text-white relative">
+                    <i class="fa-solid fa-mobile-screen-button"></i>
+                    <span>Área de Leandro Serviços</span>
+                    <span id="badgePendingTop" class="hidden bg-amber-500 text-slate-950 font-bold text-[10px] px-1.5 py-0.2 rounded-full">0</span>
+                </button>
+                <button id="btnViewSplit" onclick="switchView('split')" class="hidden lg:flex px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition items-center gap-1.5 text-slate-300 hover:text-white">
+                    <i class="fa-solid fa-table-columns"></i>
+                    <span>Tela Dividida</span>
+                </button>
+            </div>
+
+            <!-- Controle de Som e Relatório -->
+            <div class="flex items-center gap-2">
+                <button onclick="openReportModal()" class="flex items-center gap-1.5 text-xs bg-rose-600 hover:bg-rose-700 text-white font-semibold px-3 py-1.5 rounded-lg shadow transition cursor-pointer">
+                    <i class="fa-solid fa-file-pdf"></i>
+                    <span class="hidden sm:inline">Relatório PDF</span>
+                </button>
+                <button id="btnToggleSound" onclick="toggleSound()" title="Ativar/Desativar alerta sonoro no celular" class="flex items-center gap-1.5 text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-700 transition cursor-pointer">
+                    <i id="soundIcon" class="fa-solid fa-volume-high text-emerald-400"></i>
+                    <span class="hidden sm:inline">Som Ativo</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Área Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+        <div id="workspaceGrid" class="grid grid-cols-1 gap-6 items-start">
+
+            <!-- ==========================================
+                 MÓDULO 1: ÁREA DO CONDOMÍNIO (SOLICITANTE)
+                 ========================================== -->
+            <section id="clientPanel" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                <!-- Faixa Identificadora: Área do Condomínio -->
+                <div class="bg-emerald-950 text-emerald-100 px-6 py-2 flex items-center justify-between border-b border-emerald-800/60">
+                    <span class="text-xs font-bold uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-building-user text-emerald-400"></i>
+                        Área do Condomínio
+                    </span>
+                    <span class="text-[11px] text-emerald-300 font-medium">Portal do Solicitante</span>
+                </div>
+
+                <!-- Cabeçalho do Condomínio -->
+                <div class="bg-gradient-to-r from-emerald-700 to-teal-700 px-6 py-5 text-white">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-100 bg-white/15 px-2.5 py-0.5 rounded-full">Cliente Solicitante</span>
+                            <h2 class="text-xl sm:text-2xl font-bold mt-1.5">Pinheiros do Sul II Residence</h2>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="openReportModal()" class="bg-white/15 hover:bg-white/25 text-white px-3 py-2 rounded-xl backdrop-blur-sm border border-white/25 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                                <i class="fa-solid fa-file-pdf text-rose-300"></i>
+                                <span>Relatório PDF</span>
+                            </button>
+                            <div class="bg-white/15 px-3.5 py-2 rounded-xl backdrop-blur-sm border border-white/20 text-right">
+                                <p class="text-[11px] text-emerald-100">Empresa Credenciada</p>
+                                <p class="text-sm font-bold flex items-center gap-1.5 justify-end">
+                                    <i class="fa-solid fa-wrench text-amber-300"></i> Leandro Serviços
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Barra de Sessão do Solicitante Logado -->
+                    <div id="clientSessionBar" class="hidden mt-4 pt-3 border-t border-white/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center font-bold">
+                                <i class="fa-solid fa-user-check text-emerald-200"></i>
+                            </div>
+                            <div>
+                                <span class="text-emerald-100">Solicitante autenticado:</span>
+                                <strong id="loggedUserNameDisplay" class="text-white ml-1">---</strong>
+                                <span id="loggedUserRoleDisplay" class="ml-1.5 bg-emerald-950/50 text-emerald-200 px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase">---</span>
+                            </div>
+                        </div>
+                        <button onclick="logoutRequester()" class="bg-white/15 hover:bg-white/25 text-white px-3 py-1 rounded-lg font-medium transition flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                            <span>Trocar Usuário / Sair</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-6 space-y-6">
+                    <!-- ÁREA DE LOGIN DO SOLICITANTE -->
+                    <div id="requesterLoginBox" class="bg-slate-50 rounded-2xl p-6 border border-slate-200/90 shadow-inner">
+                        <div class="max-w-md mx-auto">
+                            <div class="text-center mb-5">
+                                <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-3 text-xl shadow-sm">
+                                    <i class="fa-solid fa-user-lock"></i>
+                                </div>
+                                <h3 class="text-lg font-bold text-slate-800">Acesso do Solicitante</h3>
+                                <p class="text-xs text-slate-500 mt-1">Identifique-se para abrir chamados e acompanhar os serviços em nome do <strong>Pinheiros do Sul II Residence</strong>.</p>
+                            </div>
+
+                            <form onsubmit="handleRequesterLogin(event)" class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Perfil de Acesso *</label>
+                                    <select id="loginRole" onchange="autoFillDemoUser()" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                        <option value="Síndico(a)">Síndico(a)</option>
+                                        <option value="Zelador(a)">Zelador(a)</option>
+                                        <option value="Subsíndico(a)">Subsíndico(a)</option>
+                                        <option value="Administração / Portaria">Administração / Portaria</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nome Completo do Solicitante *</label>
+                                    <input type="text" id="loginName" required value="Carlos Mendes" placeholder="Digite seu nome completo" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Senha / Código PIN *</label>
+                                    <input type="password" id="loginPin" required value="1234" placeholder="Digite sua senha de acesso" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <p class="text-[11px] text-slate-400 mt-1"><i class="fa-solid fa-circle-info mr-1"></i>Código de demonstração pré-preenchido: <strong>1234</strong></p>
+                                </div>
+
+                                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold py-3 px-5 rounded-xl shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition cursor-pointer">
+                                    <i class="fa-solid fa-right-to-bracket"></i>
+                                    <span>Entrar e Gerenciar Chamados</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Formulário de Abertura de Chamado (Visível após Login) -->
+                    <div id="newTicketBox" class="hidden bg-slate-50 rounded-2xl p-5 border border-slate-200/80">
+                        <h3 class="text-base font-bold text-slate-800 flex items-center gap-2 mb-4">
+                            <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm">
+                                <i class="fa-solid fa-plus"></i>
+                            </span>
+                            Abrir Novo Chamado de Manutenção
+                        </h3>
+
+                        <form id="ticketForm" onsubmit="createTicket(event)" class="space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Solicitante Identificado</label>
+                                    <input type="text" id="ticketRequester" readonly class="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-300 rounded-xl text-sm text-slate-600 font-medium cursor-not-allowed">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Local / Bloco / Área *</label>
+                                    <input type="text" id="ticketLocation" required placeholder="Ex: Bloco B - Garagem Subsolo" class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Categoria de Serviço *</label>
+                                    <select id="ticketCategory" required class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                        <option value="Motores">⚙️ Motores</option>
+                                        <option value="CFTV">📹 CFTV</option>
+                                        <option value="Interfones">📞 Interfones</option>
+                                        <option value="Iluminação">💡 Iluminação</option>
+                                        <option value="Cerca Elétrica">⚡ Cerca Elétrica</option>
+                                        <option value="Alarmes">🚨 Alarmes</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nível de Prioridade *</label>
+                                    <select id="ticketPriority" required class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                        <option value="Normal">🟢 Normal (Rotina)</option>
+                                        <option value="Alta">🟡 Alta (Atenção Rápida)</option>
+                                        <option value="Urgente">🔴 Urgente (Emergência)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Descrição do Problema *</label>
+                                <textarea id="ticketDescription" rows="3" required placeholder="Descreva detalhadamente o problema encontrado para agilizar o diagnóstico da Leandro Serviços..." class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Observações Adicionais (Opcional)</label>
+                                <input type="text" id="ticketObservation" placeholder="Ex: Chave da casa de máquinas na portaria, procurar o zelador João..." class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            </div>
+
+                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold py-3 px-5 rounded-xl shadow-md shadow-emerald-600/20 flex items-center justify-center gap-2 transition cursor-pointer">
+                                <i class="fa-solid fa-paper-plane"></i>
+                                <span>Enviar Chamado para Leandro Serviços</span>
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Histórico e Acompanhamento pelo Condomínio -->
+                    <div id="clientHistoryBox" class="hidden">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                                <i class="fa-solid fa-clipboard-list text-slate-500"></i>
+                                Chamados do Pinheiros do Sul II
+                            </h3>
+                            <button onclick="openReportModal()" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg border border-emerald-200 transition cursor-pointer">
+                                <i class="fa-solid fa-file-pdf text-rose-600"></i> Exportar PDF
+                            </button>
+                        </div>
+                        <div id="clientTicketList" class="space-y-3">
+                            <!-- Renderizado via JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==========================================
+                 MÓDULO 2: ÁREA DE LEANDRO SERVIÇOS (CELULAR)
+                 ========================================== -->
+            <section id="companyPanel" class="hidden flex flex-col items-center">
+                
+                <!-- Faixa Identificadora: Área de Leandro Serviços -->
+                <div class="w-full max-w-[430px] mb-3 bg-blue-950 text-blue-100 px-4 py-2.5 rounded-2xl shadow-sm border border-blue-800/70 flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-screwdriver-wrench text-blue-400"></i>
+                        Área de Leandro Serviços
+                    </span>
+                    <span class="text-[11px] text-blue-300 font-medium">Recebimento & Execução</span>
+                </div>
+
+                <!-- Moldura de Smartphone para representar fielmente o celular da empresa -->
+                <div class="w-full max-w-[430px] bg-slate-900 rounded-[2.75rem] p-3 shadow-2xl border-[6px] border-slate-800 relative">
+                    
+                    <!-- Notch / Câmera Frontal do Celular -->
+                    <div class="w-32 h-5 bg-slate-950 rounded-b-2xl mx-auto mb-1 flex items-center justify-center gap-2">
+                        <span class="w-10 h-1 bg-slate-800 rounded-full"></span>
+                        <span class="w-2 h-2 bg-slate-800 rounded-full"></span>
+                    </div>
+
+                    <!-- Tela do Smartphone -->
+                    <div class="bg-slate-50 rounded-[2.1rem] overflow-hidden flex flex-col h-[700px] relative">
+                        
+                        <!-- Status Bar do Celular -->
+                        <div class="bg-blue-950 text-white px-5 pt-2 pb-1 flex items-center justify-between text-[11px] font-medium">
+                            <span id="phoneClock">20:42</span>
+                            <div class="flex items-center gap-1.5">
+                                <i class="fa-solid fa-signal"></i>
+                                <i class="fa-solid fa-wifi"></i>
+                                <i class="fa-solid fa-battery-full text-emerald-400"></i>
+                            </div>
+                        </div>
+
+                        <!-- Notificação Push Flutuante (Aparece quando chega chamado) -->
+                        <div id="pushNotificationBanner" class="hidden absolute top-8 left-3 right-3 z-30 bg-slate-900/95 backdrop-blur-md text-white p-3.5 rounded-2xl shadow-2xl border border-blue-500/40 animate-push cursor-pointer" onclick="dismissPush()">
+                            <div class="flex items-start gap-3">
+                                <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center shrink-0 mt-0.5">
+                                    <i class="fa-solid fa-bell text-white animate-bounce"></i>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <p id="pushTitle" class="text-xs font-bold text-blue-300 truncate">Novo Chamado</p>
+                                    <p id="pushBody" class="text-[11px] text-slate-200 line-clamp-2 mt-0.5">Detalhes do chamado</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Cabeçalho do App Leandro Serviços -->
+                        <div class="bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-900 text-white px-5 py-4 shadow-md">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center font-extrabold text-lg border border-white/20">
+                                        LS
+                                    </div>
+                                    <div>
+                                        <span class="text-[10px] uppercase tracking-wider font-bold text-blue-200 block">Área de Leandro Serviços</span>
+                                        <h2 class="font-bold text-base leading-tight">Leandro Serviços</h2>
+                                        <p class="text-[11px] text-blue-200 flex items-center gap-1">
+                                            <span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span> Plantão Técnico Online
+                                        </p>
+                                    </div>
+                                </div>
+                                <div id="companyHeaderActions" class="hidden flex items-center gap-2">
+                                    <button onclick="openReportModal()" title="Gerar Relatório PDF" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center shadow transition cursor-pointer border border-white/15">
+                                        <i class="fa-solid fa-file-pdf text-sm text-rose-300"></i>
+                                    </button>
+                                    <button onclick="sendWhatsAppSummary()" title="Compartilhar resumo no WhatsApp" class="w-9 h-9 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white flex items-center justify-center shadow transition cursor-pointer">
+                                        <i class="fa-brands fa-whatsapp text-lg"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Barra de Sessão do Técnico Logado -->
+                            <div id="companySessionBar" class="hidden mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between text-[11px]">
+                                <span class="text-blue-100 truncate">
+                                    <i class="fa-solid fa-user-gear mr-1 text-sky-300"></i>
+                                    <strong id="loggedTechNameDisplay" class="text-white">---</strong>
+                                </span>
+                                <button onclick="logoutCompanyTech()" class="text-blue-200 hover:text-white underline font-semibold shrink-0 ml-2 cursor-pointer">
+                                    <i class="fa-solid fa-right-from-bracket"></i> Sair
+                                </button>
+                            </div>
+
+                            <!-- Mini Resumo Operacional no Celular -->
+                            <div id="companyStatsBar" class="hidden grid grid-cols-3 gap-2 mt-3">
+                                <div class="bg-white/10 rounded-xl p-2 text-center border border-white/10">
+                                    <p class="text-[10px] text-blue-200">Novos</p>
+                                    <p id="statNew" class="text-base font-extrabold text-amber-300">0</p>
+                                </div>
+                                <div class="bg-white/10 rounded-xl p-2 text-center border border-white/10">
+                                    <p class="text-[10px] text-blue-200">Em Execução</p>
+                                    <p id="statProgress" class="text-base font-extrabold text-sky-300">0</p>
+                                </div>
+                                <div class="bg-white/10 rounded-xl p-2 text-center border border-white/10">
+                                    <p class="text-[10px] text-blue-200">Concluídos</p>
+                                    <p id="statDone" class="text-base font-extrabold text-emerald-300">0</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- TELA DE LOGIN DA EQUIPE LEANDRO SERVIÇOS -->
+                        <div id="companyLoginBox" class="flex-1 overflow-y-auto p-5 flex flex-col justify-center bg-slate-50">
+                            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                                <div class="text-center mb-4">
+                                    <div class="w-12 h-12 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center mx-auto mb-2.5 text-xl">
+                                        <i class="fa-solid fa-id-badge"></i>
+                                    </div>
+                                    <h3 class="text-base font-bold text-slate-800">Login Técnico / Empresa</h3>
+                                    <p class="text-[11px] text-slate-500 mt-0.5">Acesse sua conta da <strong>Leandro Serviços</strong> para ver e atender os chamados</p>
+                                </div>
+
+                                <form onsubmit="handleCompanyLogin(event)" class="space-y-3">
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Função na Equipe *</label>
+                                        <select id="techLoginRole" onchange="autoFillTechDemo()" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                            <option value="Proprietário / Técnico Líder">Proprietário / Técnico Líder</option>
+                                            <option value="Técnico de Campo">Técnico de Campo</option>
+                                            <option value="Plantão Emergencial">Plantão Emergencial</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nome do Profissional *</label>
+                                        <input type="text" id="techLoginName" required value="Leandro (Técnico Responsável)" placeholder="Seu nome" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-[11px] font-semibold text-slate-700 mb-1">Senha de Acesso Técnico *</label>
+                                        <input type="password" id="techLoginPin" required value="4321" placeholder="Senha da empresa" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        <p class="text-[10px] text-slate-400 mt-1"><i class="fa-solid fa-key mr-1"></i>PIN padrão para acesso rápido: <strong>4321</strong></p>
+                                    </div>
+                                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-2.5 rounded-xl text-xs shadow-md shadow-blue-600/20 flex items-center justify-center gap-2 transition cursor-pointer mt-1">
+                                        <i class="fa-solid fa-right-to-bracket"></i>
+                                        <span>Acessar Ordens de Serviço</span>
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- ÁREA AUTENTICADA DO CELULAR (Filtros + Lista de Serviços) -->
+                        <div id="companyAuthenticatedArea" class="hidden flex-1 flex flex-col overflow-hidden">
+                            <!-- Filtros Rápidos no Celular -->
+                            <div class="px-4 py-2.5 bg-white border-b border-slate-200 flex items-center gap-1.5 overflow-x-auto shrink-0">
+                                <button onclick="setCompanyFilter('all')" id="filter-all" class="px-3 py-1 rounded-full text-xs font-semibold bg-blue-600 text-white transition whitespace-nowrap">Todos</button>
+                                <button onclick="setCompanyFilter('Aberto')" id="filter-Aberto" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap">Novos</button>
+                                <button onclick="setCompanyFilter('Em Atendimento')" id="filter-Em Atendimento" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap">Em Andamento</button>
+                                <button onclick="setCompanyFilter('Concluído')" id="filter-Concluído" class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap">Concluídos</button>
+                            </div>
+
+                            <!-- Lista de Ordens de Serviço no Celular -->
+                            <div id="companyTicketList" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-100/70">
+                                <!-- Renderizado via JS -->
+                            </div>
+                        </div>
+
+                        <!-- Barra Inferior do App -->
+                        <div class="bg-white border-t border-slate-200 px-5 py-2.5 flex items-center justify-between text-[11px] text-slate-500 shrink-0">
+                            <span>Cliente: <strong class="text-slate-700">Pinheiros do Sul II</strong></span>
+                            <span class="text-blue-600 font-semibold"><i class="fa-solid fa-shield-halved"></i> OS Digital</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- ==========================================
+         MODAL DE CONCLUSÃO DE CHAMADO (TÉCNICO)
+         ========================================== -->
+    <div id="finishModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                    Concluir Ordem de Serviço
+                </h3>
+                <button onclick="closeFinishModal()" class="text-slate-400 hover:text-slate-600 text-lg cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p id="finishModalTicketInfo" class="text-xs text-slate-500 mb-4 bg-slate-50 p-3 rounded-xl border border-slate-200"></p>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Técnico Responsável (Leandro Serviços)</label>
+                    <input type="text" id="techNameInput" value="Leandro (Técnico Responsável)" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Laudo / Serviço Executado *</label>
+                    <textarea id="techNoteInput" rows="3" placeholder="Ex: Substituído sensor da central, realizados testes de abertura e fechamento com sucesso." class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Observação Técnica / Recomendações (Opcional)</label>
+                    <input type="text" id="techObservationInput" placeholder="Ex: Recomendada revisão preventiva na fiação em 6 meses." class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button onclick="closeFinishModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancelar</button>
+                    <button onclick="confirmFinishTicket()" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow cursor-pointer">Salvar e Finalizar OS</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         MODAL GERADOR DE RELATÓRIO EM PDF
+         ========================================== -->
+    <div id="reportModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-4xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col">
+            <!-- Barra de Controle do Modal (Oculta na Impressão) -->
+            <div class="no-print bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-file-pdf text-rose-400 text-lg"></i>
+                    <div>
+                        <h3 class="font-bold text-sm">Relatório Gerencial de Manutenção</h3>
+                        <p class="text-[11px] text-slate-400">Pinheiros do Sul II Residence & Leandro Serviços</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="reportStatusFilter" onchange="renderReportPreview()" class="bg-slate-800 text-white text-xs px-3 py-2 rounded-lg border border-slate-700 focus:outline-none">
+                        <option value="all">Todos os Chamados</option>
+                        <option value="Concluído">Apenas Concluídos</option>
+                        <option value="Em Atendimento">Em Atendimento</option>
+                        <option value="Aberto">Abertos</option>
+                    </select>
+                    <button onclick="printReportPDF()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow flex items-center gap-1.5 transition cursor-pointer">
+                        <i class="fa-solid fa-download"></i>
+                        <span>Baixar PDF / Imprimir</span>
+                    </button>
+                    <button onclick="closeReportModal()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-2 rounded-lg text-xs font-semibold transition cursor-pointer">
+                        Fechar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Área da Folha A4 (Imprimível em PDF) -->
+            <div class="overflow-y-auto p-4 sm:p-8 bg-slate-200/70 flex-1">
+                <div id="printableReportArea" class="bg-white max-w-3xl mx-auto p-6 sm:p-10 rounded-xl shadow-md border border-slate-200 text-slate-800">
+                    <!-- Cabeçalho Oficial do Documento -->
+                    <div class="border-b-2 border-slate-800 pb-5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-widest text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded border border-emerald-200">Relatório Técnico de Manutenção</span>
+                            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2">Pinheiros do Sul II Residence</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Prestadora Credenciada: <strong class="text-slate-700">Leandro Serviços</strong></p>
+                        </div>
+                        <div class="text-left sm:text-right text-xs text-slate-600 space-y-1 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                            <p><strong>Emissão:</strong> <span id="reportGeneratedAt">--/--/----</span></p>
+                            <p><strong>Emitido por:</strong> <span id="reportIssuerName">Administração</span></p>
+                            <p><strong>Filtro:</strong> <span id="reportFilterLabel">Todos os Chamados</span></p>
+                        </div>
+                    </div>
+
+                    <!-- Resumo Quantitativo -->
+                    <div class="grid grid-cols-4 gap-3 mb-6">
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">
+                            <p class="text-[11px] font-semibold text-slate-500 uppercase">Total</p>
+                            <p id="repTotal" class="text-xl font-extrabold text-slate-800 mt-0.5">0</p>
+                        </div>
+                        <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-center">
+                            <p class="text-[11px] font-semibold text-amber-700 uppercase">Abertos</p>
+                            <p id="repOpen" class="text-xl font-extrabold text-amber-700 mt-0.5">0</p>
+                        </div>
+                        <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 text-center">
+                            <p class="text-[11px] font-semibold text-sky-700 uppercase">Em Execução</p>
+                            <p id="repProgress" class="text-xl font-extrabold text-sky-700 mt-0.5">0</p>
+                        </div>
+                        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center">
+                            <p class="text-[11px] font-semibold text-emerald-700 uppercase">Concluídos</p>
+                            <p id="repDone" class="text-xl font-extrabold text-emerald-700 mt-0.5">0</p>
+                        </div>
+                    </div>
+
+                    <!-- Tabela Detalhada de Ordens de Serviço -->
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Detalhamento das Ordens de Serviço</h4>
+                    <div id="reportItemsContainer" class="space-y-3">
+                        <!-- Renderizado via JS -->
+                    </div>
+
+                    <!-- Rodapé e Assinaturas -->
+                    <div class="mt-10 pt-6 border-t border-slate-300 grid grid-cols-1 sm:grid-cols-2 gap-8 text-center text-xs text-slate-600">
+                        <div>
+                            <div class="border-b border-slate-400 h-10 mb-2"></div>
+                            <p class="font-bold text-slate-800">Pinheiros do Sul II Residence</p>
+                            <p class="text-[11px] text-slate-500">Síndico(a) / Administração</p>
+                        </div>
+                        <div>
+                            <div class="border-b border-slate-400 h-10 mb-2"></div>
+                            <p class="font-bold text-slate-800">Leandro Serviços</p>
+                            <p class="text-[11px] text-slate-500">Responsável Técnico</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast de Feedback -->
+    <div id="toastMessage" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs sm:text-sm px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2.5">
+        <i class="fa-solid fa-circle-info text-emerald-400"></i>
+        <span id="toastText">Mensagem</span>
+    </div>
+
+    <script>
+        // ==========================================
+        // PERSISTÊNCIA LOCAL (GITHUB PAGES READY)
+        // ==========================================
+        const STORAGE_KEY_TICKETS = 'condofix_pinheiros_leandro_tickets_v1';
+        const STORAGE_KEY_COUNTER = 'condofix_pinheiros_leandro_counter_v1';
+        const STORAGE_KEY_USER = 'condofix_pinheiros_leandro_user_v1';
+        const STORAGE_KEY_TECH = 'condofix_pinheiros_leandro_tech_v1';
+
+        const defaultTickets = [
+            {
+                id: 'OS-1041',
+                condo: 'Pinheiros do Sul II Residence',
+                requester: 'Carlos Mendes • Síndico(a)',
+                location: 'Portão Automático - Acesso Garagem 1',
+                category: 'Motores',
+                priority: 'Alta',
+                description: 'Motor deslizante do portão principal travando na metade do percurso ao fechar.',
+                observation: 'Controle reserva da central está na guarita com o porteiro.',
+                status: 'Em Atendimento',
+                createdAt: 'Hoje, 14:20',
+                receivedAt: 'Hoje, 14:35',
+                completedAt: null,
+                techName: 'Leandro (Técnico Responsável)',
+                techNote: 'Chamado recebido às 14:35. Técnico em deslocamento para inspeção da cremalheira e fim de curso.',
+                techObservation: ''
+            },
+            {
+                id: 'OS-1042',
+                condo: 'Pinheiros do Sul II Residence',
+                requester: 'João Silva • Zelador(a)',
+                location: 'Guarita / Hall de Entrada Social',
+                category: 'Interfones',
+                priority: 'Normal',
+                description: 'Interfone do apartamento 304 sem áudio externo e teclado da portaria com tecla 3 falhando.',
+                observation: 'Morador do 304 estará em casa após as 17h.',
+                status: 'Concluído',
+                createdAt: 'Ontem, 09:15',
+                receivedAt: 'Ontem, 09:28',
+                completedAt: 'Ontem, 11:40',
+                techName: 'Leandro (Técnico Responsável)',
+                techNote: 'Realizada limpeza nos contatos do painel externo e reparo no ramal do apto 304. Sistema operando 100%.',
+                techObservation: 'Sugerida troca preventiva da película do teclado na próxima visita.'
+            }
+        ];
+
+        function loadState() {
+            try {
+                const savedTickets = localStorage.getItem(STORAGE_KEY_TICKETS);
+                const savedCounter = localStorage.getItem(STORAGE_KEY_COUNTER);
+                const savedUser = localStorage.getItem(STORAGE_KEY_USER);
+                const savedTech = localStorage.getItem(STORAGE_KEY_TECH);
+                return {
+                    tickets: savedTickets ? JSON.parse(savedTickets) : [...defaultTickets],
+                    counter: savedCounter ? parseInt(savedCounter, 10) : 1043,
+                    user: savedUser ? JSON.parse(savedUser) : null,
+                    tech: savedTech ? JSON.parse(savedTech) : null
+                };
+            } catch (e) {
+                return { tickets: [...defaultTickets], counter: 1043, user: null, tech: null };
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY_TICKETS, JSON.stringify(tickets));
+                localStorage.setItem(STORAGE_KEY_COUNTER, String(ticketCounter));
+                if (loggedRequester) {
+                    localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(loggedRequester));
+                } else {
+                    localStorage.removeItem(STORAGE_KEY_USER);
+                }
+                if (loggedTech) {
+                    localStorage.setItem(STORAGE_KEY_TECH, JSON.stringify(loggedTech));
+                } else {
+                    localStorage.removeItem(STORAGE_KEY_TECH);
+                }
+            } catch (e) {
+                console.warn('Não foi possível salvar no localStorage:', e);
+            }
+        }
+
+        const initialState = loadState();
+        let tickets = initialState.tickets;
+        let currentView = 'client'; // 'client' | 'company' | 'split'
+        let companyFilter = 'all';
+        let soundEnabled = true;
+        let ticketCounter = initialState.counter;
+        let finishingTicketId = null;
+        let pushTimeout = null;
+        let loggedRequester = initialState.user; // { name, role }
+        let loggedTech = initialState.tech; // { name, role }
+
+        // ==========================================
+        // AUTENTICAÇÃO DO SOLICITANTE (CONDOMÍNIO)
+        // ==========================================
+        function autoFillDemoUser() {
+            const role = document.getElementById('loginRole').value;
+            const nameInput = document.getElementById('loginName');
+            if (role === 'Síndico(a)') nameInput.value = 'Carlos Mendes';
+            else if (role === 'Zelador(a)') nameInput.value = 'João Silva';
+            else if (role === 'Subsíndico(a)') nameInput.value = 'Mariana Costa';
+            else nameInput.value = 'Portaria Central';
+        }
+
+        function handleRequesterLogin(event) {
+            event.preventDefault();
+            const role = document.getElementById('loginRole').value;
+            const name = document.getElementById('loginName').value.trim();
+            const pin = document.getElementById('loginPin').value.trim();
+
+            if (!name || pin.length < 4) {
+                showToast('Informe seu nome e um PIN de pelo menos 4 dígitos.');
+                return;
+            }
+
+            loggedRequester = { name, role };
+            saveState();
+            updateAuthUI();
+            showToast(`Bem-vindo(a), ${name} (${role})!`);
+        }
+
+        function logoutRequester() {
+            loggedRequester = null;
+            saveState();
+            updateAuthUI();
+            showToast('Sessão do solicitante encerrada.');
+        }
+
+        function updateAuthUI() {
+            const loginBox = document.getElementById('requesterLoginBox');
+            const ticketBox = document.getElementById('newTicketBox');
+            const historyBox = document.getElementById('clientHistoryBox');
+            const sessionBar = document.getElementById('clientSessionBar');
+
+            if (loggedRequester) {
+                loginBox.classList.add('hidden');
+                ticketBox.classList.remove('hidden');
+                historyBox.classList.remove('hidden');
+                sessionBar.classList.remove('hidden');
+                document.getElementById('loggedUserNameDisplay').textContent = loggedRequester.name;
+                document.getElementById('loggedUserRoleDisplay').textContent = loggedRequester.role;
+                document.getElementById('ticketRequester').value = `${loggedRequester.name} • ${loggedRequester.role}`;
+            } else {
+                loginBox.classList.remove('hidden');
+                ticketBox.classList.add('hidden');
+                historyBox.classList.add('hidden');
+                sessionBar.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // AUTENTICAÇÃO DA EQUIPE (LEANDRO SERVIÇOS)
+        // ==========================================
+        function autoFillTechDemo() {
+            const role = document.getElementById('techLoginRole').value;
+            const nameInput = document.getElementById('techLoginName');
+            if (role === 'Proprietário / Técnico Líder') nameInput.value = 'Leandro (Técnico Responsável)';
+            else if (role === 'Técnico de Campo') nameInput.value = 'Rafael (Técnico de Campo)';
+            else nameInput.value = 'Equipe Plantão 24h';
+        }
+
+        function handleCompanyLogin(event) {
+            event.preventDefault();
+            const role = document.getElementById('techLoginRole').value;
+            const name = document.getElementById('techLoginName').value.trim();
+            const pin = document.getElementById('techLoginPin').value.trim();
+
+            if (!name || pin.length < 4) {
+                showToast('Informe o nome do técnico e a senha de pelo menos 4 dígitos.');
+                return;
+            }
+
+            loggedTech = { name, role };
+            saveState();
+            updateCompanyAuthUI();
+            showToast(`Acesso técnico liberado para ${name}!`);
+        }
+
+        function logoutCompanyTech() {
+            loggedTech = null;
+            saveState();
+            updateCompanyAuthUI();
+            showToast('Sessão da Leandro Serviços encerrada.');
+        }
+
+        function updateCompanyAuthUI() {
+            const loginBox = document.getElementById('companyLoginBox');
+            const authArea = document.getElementById('companyAuthenticatedArea');
+            const sessionBar = document.getElementById('companySessionBar');
+            const statsBar = document.getElementById('companyStatsBar');
+            const headerActions = document.getElementById('companyHeaderActions');
+
+            if (loggedTech) {
+                loginBox.classList.add('hidden');
+                authArea.classList.remove('hidden');
+                sessionBar.classList.remove('hidden');
+                statsBar.classList.remove('hidden');
+                headerActions.classList.remove('hidden');
+                document.getElementById('loggedTechNameDisplay').textContent = `${loggedTech.name} • ${loggedTech.role}`;
+                const techModalInput = document.getElementById('techNameInput');
+                if (techModalInput) techModalInput.value = loggedTech.name;
+            } else {
+                loginBox.classList.remove('hidden');
+                authArea.classList.add('hidden');
+                sessionBar.classList.add('hidden');
+                statsBar.classList.add('hidden');
+                headerActions.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // RELÓGIO DO SMARTPHONE E INICIALIZAÇÃO
+        // ==========================================
+        function updatePhoneClock() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('phoneClock').textContent = `${hours}:${minutes}`;
+        }
+        setInterval(updatePhoneClock, 10000);
+        updatePhoneClock();
+
+        function getFormattedCurrentTime() {
+            const now = new Date();
+            return `Hoje, ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        }
+
+        // Se estiver em tela grande (Desktop >= 1024px), inicia em Tela Dividida para facilitar visualização
+        window.addEventListener('DOMContentLoaded', () => {
+            if (window.innerWidth >= 1024) {
+                switchView('split');
+            } else {
+                switchView('client');
+            }
+            updateAuthUI();
+            updateCompanyAuthUI();
+            renderAll();
+        });
+
+        // ==========================================
+        // CONTROLE DE VISUALIZAÇÃO (CONDOMÍNIO / CELULAR / SPLIT)
+        // ==========================================
+        function switchView(view) {
+            currentView = view;
+            const grid = document.getElementById('workspaceGrid');
+            const clientPanel = document.getElementById('clientPanel');
+            const companyPanel = document.getElementById('companyPanel');
+
+            const btnClient = document.getElementById('btnViewClient');
+            const btnCompany = document.getElementById('btnViewCompany');
+            const btnSplit = document.getElementById('btnViewSplit');
+
+            [btnClient, btnCompany, btnSplit].forEach(btn => {
+                btn.classList.remove('bg-emerald-600', 'bg-blue-600', 'bg-indigo-600', 'text-white', 'shadow');
+                btn.classList.add('text-slate-300');
+            });
+
+            if (view === 'client') {
+                grid.className = 'grid grid-cols-1 gap-6 items-start max-w-3xl mx-auto';
+                clientPanel.classList.remove('hidden');
+                companyPanel.classList.add('hidden');
+                btnClient.classList.add('bg-emerald-600', 'text-white', 'shadow');
+                btnClient.classList.remove('text-slate-300');
+            } else if (view === 'company') {
+                grid.className = 'grid grid-cols-1 gap-6 items-start';
+                clientPanel.classList.add('hidden');
+                companyPanel.classList.remove('hidden');
+                btnCompany.classList.add('bg-blue-600', 'text-white', 'shadow');
+                btnCompany.classList.remove('text-slate-300');
+            } else {
+                grid.className = 'grid grid-cols-1 lg:grid-cols-12 gap-8 items-start';
+                clientPanel.classList.remove('hidden');
+                clientPanel.classList.add('lg:col-span-7');
+                companyPanel.classList.remove('hidden');
+                companyPanel.classList.add('lg:col-span-5');
+                btnSplit.classList.add('bg-indigo-600', 'text-white', 'shadow');
+                btnSplit.classList.remove('text-slate-300');
+            }
+        }
+
+        // ==========================================
+        // ALERTA SONORO COM TONE.JS (CELULAR DA EMPRESA)
+        // ==========================================
+        async function playNotificationChime() {
+            if (!soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                await Tone.start();
+                const synth = new Tone.PolySynth(Tone.Synth, {
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.02, decay: 0.15, sustain: 0.1, release: 0.6 }
+                }).toDestination();
+                const now = Tone.now();
+                synth.triggerAttackRelease('C5', '16n', now);
+                synth.triggerAttackRelease('E5', '16n', now + 0.12);
+                synth.triggerAttackRelease('G5', '8n', now + 0.24);
+            } catch (e) {
+                console.log('Áudio aguardando interação:', e);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('soundIcon');
+            const btn = document.getElementById('btnToggleSound');
+            if (soundEnabled) {
+                icon.className = 'fa-solid fa-volume-high text-emerald-400';
+                btn.querySelector('span').textContent = 'Som Ativo';
+                showToast('Alerta sonoro ativado no celular da Leandro Serviços');
+            } else {
+                icon.className = 'fa-solid fa-volume-xmark text-slate-400';
+                btn.querySelector('span').textContent = 'Mudo';
+                showToast('Alerta sonoro silenciado');
+            }
+        }
+
+        // ==========================================
+        // ABERTURA DE CHAMADO PELO CONDOMÍNIO
+        // ==========================================
+        function createTicket(event) {
+            event.preventDefault();
+
+            if (!loggedRequester) {
+                showToast('Faça login como solicitante antes de abrir um chamado.');
+                return;
+            }
+
+            const requester = `${loggedRequester.name} • ${loggedRequester.role}`;
+            const location = document.getElementById('ticketLocation').value.trim();
+            const category = document.getElementById('ticketCategory').value;
+            const priority = document.getElementById('ticketPriority').value;
+            const description = document.getElementById('ticketDescription').value.trim();
+            const observation = document.getElementById('ticketObservation').value.trim();
+
+            const timeStr = getFormattedCurrentTime();
+
+            const newTicket = {
+                id: `OS-${ticketCounter++}`,
+                condo: 'Pinheiros do Sul II Residence',
+                requester,
+                location,
+                category,
+                priority,
+                description,
+                observation,
+                status: 'Aberto',
+                createdAt: timeStr,
+                receivedAt: null,
+                completedAt: null,
+                techName: '',
+                techNote: '',
+                techObservation: ''
+            };
+
+            tickets.unshift(newTicket);
+            saveState();
+
+            // Limpa apenas campos específicos do chamado
+            document.getElementById('ticketLocation').value = '';
+            document.getElementById('ticketDescription').value = '';
+            document.getElementById('ticketObservation').value = '';
+
+            // Dispara alerta no celular da Leandro Serviços
+            playNotificationChime();
+            triggerPhonePushNotification(newTicket);
+            renderAll();
+
+            showToast(`Chamado ${newTicket.id} enviado para o celular da Leandro Serviços!`);
+
+            // Se estiver em tela pequena na visão do condomínio, oferece ir para o celular
+            if (currentView === 'client') {
+                setTimeout(() => {
+                    switchView('company');
+                }, 900);
+            }
+        }
+
+        function triggerPhonePushNotification(ticket) {
+            const banner = document.getElementById('pushNotificationBanner');
+            document.getElementById('pushTitle').textContent = `🔔 Novo Chamado (${ticket.id}) • ${ticket.priority}`;
+            document.getElementById('pushBody').textContent = `Pinheiros do Sul II (${ticket.location}): ${ticket.description}`;
+
+            banner.classList.remove('hidden');
+            // Reinicia animação CSS
+            banner.classList.remove('animate-push');
+            void banner.offsetWidth;
+            banner.classList.add('animate-push');
+
+            clearTimeout(pushTimeout);
+            pushTimeout = setTimeout(() => {
+                banner.classList.add('hidden');
+            }, 4600);
+        }
+
+        function dismissPush() {
+            document.getElementById('pushNotificationBanner').classList.add('hidden');
+        }
+
+        // ==========================================
+        // AÇÕES DA EMPRESA (LEANDRO SERVIÇOS)
+        // ==========================================
+        function acceptTicket(id) {
+            if (!loggedTech) {
+                showToast('Faça login na Área de Leandro Serviços primeiro.');
+                return;
+            }
+            const ticket = tickets.find(t => t.id === id);
+            if (!ticket) return;
+            const timeStr = getFormattedCurrentTime();
+            ticket.status = 'Em Atendimento';
+            ticket.receivedAt = timeStr;
+            ticket.techName = loggedTech.name;
+            ticket.techNote = `Chamado recebido por ${loggedTech.name} às ${timeStr}. Atendimento em andamento.`;
+            saveState();
+            renderAll();
+            showToast(`Chamado ${id} recebido por ${loggedTech.name} (${timeStr})!`);
+        }
+
+        function openFinishModal(id) {
+            if (!loggedTech) {
+                showToast('Faça login na Área de Leandro Serviços primeiro.');
+                return;
+            }
+            const ticket = tickets.find(t => t.id === id);
+            if (!ticket) return;
+            finishingTicketId = id;
+            document.getElementById('finishModalTicketInfo').innerHTML = `
+                <strong>${ticket.id}</strong> — ${ticket.location}<br>
+                <span class="text-slate-600">${ticket.description}</span>
+            `;
+            document.getElementById('techNameInput').value = loggedTech.name;
+            document.getElementById('techNoteInput').value = '';
+            document.getElementById('techObservationInput').value = '';
+            document.getElementById('finishModal').classList.remove('hidden');
+        }
+
+        function closeFinishModal() {
+            finishingTicketId = null;
+            document.getElementById('finishModal').classList.add('hidden');
+        }
+
+        function confirmFinishTicket() {
+            const ticket = tickets.find(t => t.id === finishingTicketId);
+            if (!ticket) return;
+            const techName = document.getElementById('techNameInput').value.trim() || 'Leandro Serviços';
+            const note = document.getElementById('techNoteInput').value.trim();
+            const techObs = document.getElementById('techObservationInput').value.trim();
+
+            if (!note) {
+                showToast('Por favor, informe o laudo do serviço executado.');
+                return;
+            }
+
+            const timeStr = getFormattedCurrentTime();
+            if (!ticket.receivedAt) {
+                ticket.receivedAt = timeStr;
+            }
+            ticket.completedAt = timeStr;
+            ticket.status = 'Concluído';
+            ticket.techName = techName;
+            ticket.techNote = note;
+            ticket.techObservation = techObs;
+            saveState();
+
+            closeFinishModal();
+            renderAll();
+            showToast(`Ordem ${ticket.id} concluída às ${timeStr}!`);
+        }
+
+        function setCompanyFilter(filter) {
+            companyFilter = filter;
+            ['all', 'Aberto', 'Em Atendimento', 'Concluído'].forEach(key => {
+                const btn = document.getElementById(`filter-${key}`);
+                if (key === filter) {
+                    btn.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-blue-600 text-white transition whitespace-nowrap';
+                } else {
+                    btn.className = 'px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap';
+                }
+            });
+            renderCompanyList();
+        }
+
+        function sendWhatsAppSummary() {
+            const openCount = tickets.filter(t => t.status === 'Aberto').length;
+            const progressCount = tickets.filter(t => t.status === 'Em Atendimento').length;
+            const latest = tickets[0];
+            let msg = `*LEANDRO SERVIÇOS - Gestão de Chamados*\nCliente: *Pinheiros do Sul II Residence*\nNovos: ${openCount} | Em execução: ${progressCount}\n`;
+            if (latest) {
+                msg += `\nÚltimo chamado (${latest.id}): ${latest.location} - ${latest.category} (${latest.status})`;
+            }
+            const url = `https://wa.me/?text=${encodeURIComponent(msg)}`;
+            window.open(url, '_blank');
+        }
+
+        // ==========================================
+        // GERADOR DE RELATÓRIO EM PDF
+        // ==========================================
+        function openReportModal() {
+            document.getElementById('reportModal').classList.remove('hidden');
+            renderReportPreview();
+        }
+
+        function closeReportModal() {
+            document.getElementById('reportModal').classList.add('hidden');
+        }
+
+        function renderReportPreview() {
+            const filter = document.getElementById('reportStatusFilter').value;
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('pt-BR') + ' às ' + now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+            document.getElementById('reportGeneratedAt').textContent = dateStr;
+            document.getElementById('reportIssuerName').textContent = loggedRequester
+                ? `${loggedRequester.name} (${loggedRequester.role})`
+                : (loggedTech ? `${loggedTech.name} (${loggedTech.role})` : 'Administração Pinheiros do Sul II');
+
+            const filterLabels = {
+                'all': 'Todos os Chamados',
+                'Concluído': 'Apenas Concluídos',
+                'Em Atendimento': 'Em Atendimento',
+                'Aberto': 'Abertos'
+            };
+            document.getElementById('reportFilterLabel').textContent = filterLabels[filter] || 'Todos';
+
+            const filtered = filter === 'all' ? tickets : tickets.filter(t => t.status === filter);
+
+            document.getElementById('repTotal').textContent = filtered.length;
+            document.getElementById('repOpen').textContent = filtered.filter(t => t.status === 'Aberto').length;
+            document.getElementById('repProgress').textContent = filtered.filter(t => t.status === 'Em Atendimento').length;
+            document.getElementById('repDone').textContent = filtered.filter(t => t.status === 'Concluído').length;
+
+            const container = document.getElementById('reportItemsContainer');
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="text-center py-8 text-xs text-slate-400 border border-dashed border-slate-300 rounded-xl">Nenhum chamado encontrado para o filtro selecionado.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(t => `
+                <div class="border border-slate-200 rounded-xl p-3.5 text-xs bg-white break-inside-avoid">
+                    <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2 mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="font-extrabold text-slate-900">${t.id}</span>
+                            <span class="font-semibold text-slate-700">${t.category}</span>
+                            <span class="text-slate-400">•</span>
+                            <span class="text-slate-500">Aberto: ${t.createdAt}</span>
+                        </div>
+                        <span class="font-bold px-2 py-0.5 rounded-full text-[10px] ${getStatusBadgeClass(t.status)}">${t.status}</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-2 text-[11px]">
+                        <p><strong class="text-slate-700">Local:</strong> ${t.location}</p>
+                        <p><strong class="text-slate-700">Solicitante:</strong> ${t.requester}</p>
+                        <p><strong class="text-slate-700">Prioridade:</strong> ${t.priority}</p>
+                        <p><strong class="text-slate-700">Recebido Técnico:</strong> ${t.receivedAt || 'Aguardando recebimento'}</p>
+                        <p><strong class="text-slate-700">Conclusão:</strong> ${t.completedAt || 'Em aberto'}</p>
+                        ${t.techName ? `<p><strong class="text-slate-700">Técnico:</strong> ${t.techName}</p>` : ''}
+                    </div>
+                    <p class="text-slate-700 mb-1.5"><strong>Descrição do Problema:</strong> ${t.description}</p>
+                    ${t.observation ? `<p class="text-slate-600 mb-1.5"><strong>Obs. do Solicitante:</strong> ${t.observation}</p>` : ''}
+                    ${t.techNote ? `<div class="bg-slate-50 p-2 rounded-lg border border-slate-200 text-slate-700"><strong>Parecer Técnico:</strong> ${t.techNote}</div>` : ''}
+                    ${t.techObservation ? `<div class="bg-blue-50/60 p-2 rounded-lg border border-blue-100 text-slate-700 mt-1.5"><strong>Obs. Técnica:</strong> ${t.techObservation}</div>` : ''}
+                </div>
+            `).join('');
+        }
+
+        function printReportPDF() {
+            showToast('Preparando documento PDF para impressão/salvamento...');
+            setTimeout(() => {
+                window.print();
+            }, 250);
+        }
+
+        // ==========================================
+        // RENDERIZAÇÃO DAS LISTAS E ESTATÍSTICAS
+        // ==========================================
+        function getPriorityBadge(priority) {
+            if (priority === 'Urgente') return '<span class="bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold px-2 py-0.5 rounded-full">🔴 Urgente</span>';
+            if (priority === 'Alta') return '<span class="bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold px-2 py-0.5 rounded-full">🟡 Alta</span>';
+            return '<span class="bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full">🟢 Normal</span>';
+        }
+
+        function getStatusBadgeClass(status) {
+            if (status === 'Aberto') return 'bg-amber-100 text-amber-800 border border-amber-200';
+            if (status === 'Em Atendimento') return 'bg-sky-100 text-sky-800 border border-sky-200';
+            return 'bg-emerald-100 text-emerald-800 border border-emerald-200';
+        }
+
+        function renderStatusTimeline(t) {
+            const receivedDone = Boolean(t.receivedAt);
+            const completedDone = Boolean(t.completedAt);
+
+            return `
+                <div class="mt-2.5 bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Linha do Tempo do Atendimento</p>
+                    <div class="grid grid-cols-3 gap-1.5 text-[10px]">
+                        <div class="bg-white p-1.5 rounded-lg border border-emerald-200">
+                            <span class="font-bold text-emerald-700 block"><i class="fa-solid fa-paper-plane mr-1"></i>Aberto</span>
+                            <span class="text-slate-600">${t.createdAt}</span>
+                        </div>
+                        <div class="bg-white p-1.5 rounded-lg border ${receivedDone ? 'border-sky-200' : 'border-slate-200 opacity-70'}">
+                            <span class="font-bold ${receivedDone ? 'text-sky-700' : 'text-slate-500'} block"><i class="fa-solid fa-user-check mr-1"></i>Recebido</span>
+                            <span class="text-slate-600">${t.receivedAt || 'Aguardando'}</span>
+                        </div>
+                        <div class="bg-white p-1.5 rounded-lg border ${completedDone ? 'border-emerald-300' : 'border-slate-200 opacity-70'}">
+                            <span class="font-bold ${completedDone ? 'text-emerald-700' : 'text-slate-500'} block"><i class="fa-solid fa-flag-checkered mr-1"></i>Concluído</span>
+                            <span class="text-slate-600">${t.completedAt || 'Pendente'}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderClientList() {
+            const container = document.getElementById('clientTicketList');
+            container.innerHTML = tickets.map(t => `
+                <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs hover:border-slate-300 transition">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-xs text-slate-900 bg-slate-100 px-2.5 py-1 rounded-lg">${t.id}</span>
+                            <span class="text-xs font-semibold text-slate-700">${t.category}</span>
+                            ${getPriorityBadge(t.priority)}
+                        </div>
+                        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${getStatusBadgeClass(t.status)}">
+                            ${t.status}
+                        </span>
+                    </div>
+                    <p class="text-sm font-bold text-slate-800">${t.location}</p>
+                    <p class="text-xs text-slate-600 mt-1 leading-relaxed">${t.description}</p>
+                    ${t.observation ? `
+                        <p class="text-[11px] text-slate-600 mt-1.5 bg-amber-50/70 border border-amber-200/80 px-2.5 py-1.5 rounded-lg">
+                            <i class="fa-solid fa-comment-dots text-amber-600 mr-1"></i><strong>Obs. Condomínio:</strong> ${t.observation}
+                        </p>
+                    ` : ''}
+                    
+                    ${renderStatusTimeline(t)}
+
+                    ${t.techNote ? `
+                        <div class="mt-2.5 bg-blue-50/80 border border-blue-200 rounded-lg p-2.5 text-xs text-blue-950">
+                            <p class="font-bold flex items-center gap-1.5 text-blue-800">
+                                <i class="fa-solid fa-screwdriver-wrench"></i> Retorno Leandro Serviços ${t.techName ? `(${t.techName})` : ''}:
+                            </p>
+                            <p class="mt-0.5 text-slate-700">${t.techNote}</p>
+                            ${t.techObservation ? `<p class="mt-1 text-[11px] text-blue-900"><strong>Observação Técnica:</strong> ${t.techObservation}</p>` : ''}
+                        </div>
+                    ` : ''}
+                    <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                        <span>Solicitado por: <strong class="text-slate-600">${t.requester}</strong></span>
+                        <span>${t.createdAt}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderCompanyList() {
+            const container = document.getElementById('companyTicketList');
+            const filtered = companyFilter === 'all' ? tickets : tickets.filter(t => t.status === companyFilter);
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 text-slate-400">
+                        <i class="fa-solid fa-inbox text-3xl mb-2"></i>
+                        <p class="text-xs font-medium">Nenhum chamado nesta categoria.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map(t => `
+                <div class="bg-white rounded-2xl p-3.5 shadow-sm border ${t.status === 'Aberto' ? 'border-amber-300 ring-2 ring-amber-400/20' : 'border-slate-200'}">
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[11px] font-extrabold text-blue-900 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200">${t.id}</span>
+                            ${getPriorityBadge(t.priority)}
+                        </div>
+                        <span class="text-[10px] text-slate-400 font-medium">${t.createdAt}</span>
+                    </div>
+
+                    <p class="text-[11px] font-bold text-emerald-700 uppercase tracking-wide flex items-center gap-1">
+                        <i class="fa-solid fa-building"></i> ${t.condo}
+                    </p>
+                    <h4 class="text-sm font-bold text-slate-800 mt-0.5">${t.location}</h4>
+                    <span class="inline-block text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded mt-1">${t.category}</span>
+                    
+                    <p class="text-xs text-slate-600 mt-2 leading-relaxed">${t.description}</p>
+                    
+                    ${t.observation ? `
+                        <p class="text-[11px] text-amber-900 mt-1.5 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-lg">
+                            <i class="fa-solid fa-circle-exclamation text-amber-600 mr-1"></i><strong>Obs. Cliente:</strong> ${t.observation}
+                        </p>
+                    ` : ''}
+
+                    ${renderStatusTimeline(t)}
+
+                    <p class="text-[11px] text-slate-400 mt-2">Contato: <strong class="text-slate-600">${t.requester}</strong></p>
+
+                    ${t.techNote ? `
+                        <div class="mt-2 bg-slate-50 border border-slate-200 rounded-xl p-2 text-[11px] text-slate-700">
+                            <strong>Status Técnico:</strong> ${t.techNote}
+                            ${t.techObservation ? `<div class="mt-1 text-blue-800"><strong>Obs. Técnica:</strong> ${t.techObservation}</div>` : ''}
+                        </div>
+                    ` : ''}
+
+                    <!-- Botões de Ação no Celular da Leandro Serviços -->
+                    <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center gap-2">
+                        ${t.status === 'Aberto' ? `
+                            <button onclick="acceptTicket('${t.id}')" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2 px-3 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-thumbs-up"></i> Confirmar Recebimento
+                            </button>
+                        ` : ''}
+                        ${t.status === 'Em Atendimento' ? `
+                            <button onclick="openFinishModal('${t.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2 px-3 rounded-xl shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-check-double"></i> Concluir & Enviar Laudo
+                            </button>
+                        ` : ''}
+                        ${t.status === 'Concluído' ? `
+                            <div class="w-full text-center text-[11px] font-bold text-emerald-700 bg-emerald-50 py-1.5 rounded-xl border border-emerald-200">
+                                <i class="fa-solid fa-circle-check"></i> Serviço Finalizado (${t.completedAt || ''})
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateStats() {
+            const newCount = tickets.filter(t => t.status === 'Aberto').length;
+            const progressCount = tickets.filter(t => t.status === 'Em Atendimento').length;
+            const doneCount = tickets.filter(t => t.status === 'Concluído').length;
+
+            document.getElementById('statNew').textContent = newCount;
+            document.getElementById('statProgress').textContent = progressCount;
+            document.getElementById('statDone').textContent = doneCount;
+
+            const topBadge = document.getElementById('badgePendingTop');
+            if (newCount > 0) {
+                topBadge.textContent = newCount;
+                topBadge.classList.remove('hidden');
+            } else {
+                topBadge.classList.add('hidden');
+            }
+        }
+
+        function renderAll() {
+            renderClientList();
+            renderCompanyList();
+            updateStats();
+        }
+
+        // ==========================================
+        // TOAST DE MENSAGENS
+        // ==========================================
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toastMessage');
+            document.getElementById('toastText').textContent = message;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3500);
+        }
+    </script>
+</body>
+</html>
